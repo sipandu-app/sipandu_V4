@@ -1,0 +1,2218 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-RKO </title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            color-scheme: light;
+            --navy: #0f172a;
+            --navy-light: #1e293b;
+            --slate: #475569;
+            --muted: #64748b;
+            --line: #e2e8f0;
+            --green: #059669;
+            --green-dark: #047857;
+            --green-light: #d1fae5;
+            --red: #b91c1c;
+            --red-bg: #fef2f2;
+            --red-border: #fca5a5;
+            --amber: #d97706;
+            --blue: #2563eb;
+            --bg: #f8fafc;
+        }
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--navy);
+            font: 14px/1.45 "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
+        }
+        button, input, select, textarea { font: inherit; }
+        button { cursor: pointer; }
+
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 14px max(20px, calc((100vw - 1440px) / 2));
+            background: var(--navy);
+            color: white;
+            box-shadow: 0 4px 20px #0f172a33;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-mark {
+            display: grid;
+            width: 42px;
+            height: 42px;
+            place-items: center;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            font-size: 20px;
+            font-weight: 900;
+            box-shadow: 0 2px 8px #10b98140;
+        }
+        .brand-mark svg { width: 22px; height: 22px; }
+        h1 { margin: 0; font-size: 18px; letter-spacing: .03em; font-weight: 800; }
+        .subtitle { margin-top: 2px; color: #94a3b8; font-size: 11px; }
+        .top-actions, .toolbar, .row-actions { display: flex; align-items: center; gap: 8px; }
+
+        main { max-width: 1440px; margin: 0 auto; padding: 24px 20px 48px; }
+
+        .notice {
+            margin-bottom: 18px;
+            padding: 14px 18px;
+            border: 1px solid #bae6fd;
+            border-left: 5px solid #0284c7;
+            border-radius: 12px;
+            background: #f0f9ff;
+            color: #0369a1;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .notice strong { color: #075985; }
+
+        .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+        .stat, .panel { border: 1px solid var(--line); border-radius: 14px; background: white; box-shadow: 0 2px 8px #0f172a0a; }
+        .stat { padding: 16px 18px; }
+        .stat-label { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+        .stat-value { margin-top: 6px; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; font-family: "JetBrains Mono", Consolas, monospace; }
+        .stat-value.text-green { color: var(--green); }
+        .stat-value.text-red { color: var(--red); }
+        .stat-value.text-blue { color: var(--blue); }
+        .stat-counts { display: flex; flex-direction: column; gap: 3px; }
+        .stat-count { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+        .stat-count-label { color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+        .stat-count-value { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; font-family: "JetBrains Mono", Consolas, monospace; }
+        .stat-meter { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+        .stat-meter-track {
+            position: relative;
+            flex: 1;
+            height: 12px;
+            border-radius: 7px;
+            overflow: hidden;
+            background: repeating-linear-gradient(90deg, #fee2e2 0 7px, #fecaca 7px 9px);
+            box-shadow: inset 0 1px 3px #0f172a26;
+        }
+        .stat-meter-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 0;
+            background: linear-gradient(90deg, #34d399, #10b981 55%, #047857);
+            box-shadow: 0 0 10px #10b98199;
+            transition: width .4s cubic-bezier(.22, 1, .36, 1);
+        }
+        .stat-meter-fill::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(90deg, #ffffff00 0 7px, #ffffff59 7px 9px);
+        }
+        .stat-meter-fill.is-over { background: linear-gradient(90deg, #fca5a5, #ef4444 55%, #b91c1c); box-shadow: 0 0 10px #ef444499; }
+        .stat-meter-value {
+            flex: none;
+            min-width: 48px;
+            text-align: center;
+            font: 800 13px/1 "JetBrains Mono", Consolas, monospace;
+            font-variant-numeric: tabular-nums;
+            color: #047857;
+            background: #ecfdf5;
+            border: 1px solid #6ee7b7;
+            border-radius: 999px;
+            padding: 4px 6px;
+        }
+        .stat-meter-value.is-over { color: #b91c1c; background: #fef2f2; border-color: #fca5a5; }
+
+        .panel { overflow: hidden; }
+        .toolbar { justify-content: space-between; flex-wrap: wrap; padding: 14px 18px; background: #ffffff; border-bottom: 1px solid var(--line); gap: 12px; }
+        .toolbar-left { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 260px; }
+        .search { width: min(230px, 100%); }
+        .hier-filters {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+            align-items: end;
+            gap: 10px;
+            padding: 10px 18px;
+            border-bottom: 1px solid var(--line);
+            background: #f8fafc;
+        }
+        .hier-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+        .hier-field label { color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+        .hier-field select { width: 100%; min-height: 30px; padding: 4px 8px; font-size: 12px; font-weight: 600; }
+        .hier-field select:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
+        .hier-reset { display: flex; align-items: flex-end; }
+        .hier-reset button { min-height: 30px; padding: 4px 12px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+        input, select, textarea {
+            min-width: 0;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: white;
+            color: #0f172a;
+            outline: none;
+            transition: all .15s ease;
+        }
+        input, select { padding: 9px 12px; }
+        textarea { padding: 10px 12px; }
+        input:focus, select:focus, textarea:focus { border-color: #10b981; box-shadow: 0 0 0 3px #10b98124; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 36px;
+            padding: 8px 14px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            background: #e2e8f0;
+            color: #1e293b;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+            transition: all .15s ease;
+        }
+        .btn:hover { filter: brightness(.95); }
+        .btn-primary { background: var(--green); color: white; }
+        .btn-primary:hover { background: var(--green-dark); }
+        .btn-dark { background: var(--navy-light); color: white; }
+        .btn-outline { border-color: #cbd5e1; background: white; color: #334155; }
+        .btn-outline:hover { background: #f8fafc; border-color: #94a3b8; }
+        .btn-detail { border-color: var(--amber); background: var(--amber); color: white; }
+        .btn-detail:hover { background: #b45309; border-color: #b45309; }
+        .btn-reset { border-color: #059669; background: #059669; color: white; }
+        .btn-reset:hover:not(:disabled) { background: #047857; border-color: #047857; }
+        .btn-danger { background: #fee2e2; color: #991b1b; }
+        .btn-danger:hover { background: #fca5a5; }
+        .btn-sm { min-height: 28px; padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+        .btn:disabled { cursor: not-allowed; opacity: .55; filter: none !important; }
+        .lock-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid #fed7aa;
+            background: #fff7ed;
+            color: #c2410c;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            white-space: nowrap;
+        }
+        .lock-badge[hidden] { display: none !important; }
+
+        .table-wrap { overflow: auto; max-height: calc(100vh - 330px); min-height: 300px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            padding: 12px 14px;
+            background: var(--navy-light);
+            color: #ecfdf5;
+            font-size: 11px;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            font-weight: 800;
+        }
+        td { padding: 10px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; font-size: 11px; }
+        tbody tr:hover { background-color: #f8fafc; }
+
+        .code { width: 140px; color: #111827; font: 11px "JetBrains Mono", Consolas, monospace; font-weight: 800; }
+        .description { min-width: 220px; color: #111827; font-weight: 800; font-size: 11px; }
+        tr.expandable .level-name { cursor: pointer; }
+        .money { width: 130px; text-align: right; font: 11px "JetBrains Mono", Consolas, monospace; white-space: nowrap; font-weight: 800; color: #111827; }
+        .actions { width: 120px; text-align: center; }
+
+        .level-program { background-color: #93c5fd !important; color: #111827 !important; }
+        .level-kegiatan { background-color: #16a34a !important; color: #111827 !important; }
+        .level-sub_kegiatan { background-color: #86efac !important; color: #111827 !important; }
+        .level-rekening { background-color: #fdba74 !important; color: #111827 !important; }
+
+        .level-name { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+
+        .table-apbd-head th {
+            background-color: #d1d5db !important;
+            color: #111827 !important;
+            font-size: 11px !important;
+            font-weight: 900 !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.05em !important;
+            padding: 10px 12px !important;
+            border-right: 1px solid rgba(255,255,255,0.7) !important;
+            border-bottom: 1px solid rgba(255,255,255,0.7) !important;
+        }
+
+        .border-cell {
+            border-right: 1px solid rgba(255,255,255,0.6) !important;
+            border-bottom: 1px solid rgba(255,255,255,0.6) !important;
+        }
+
+        body[data-pagu-mode="murni"] .col-efisiensi,
+        body[data-pagu-mode="murni"] .col-perubahan,
+        body[data-pagu-mode="efisiensi"] .col-murni,
+        body[data-pagu-mode="efisiensi"] .col-perubahan,
+        body[data-pagu-mode="perubahan"] .col-murni,
+        body[data-pagu-mode="perubahan"] .col-efisiensi { display: none !important; }
+
+        .btn-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            padding: 0;
+            background: white;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+        .btn-action.btn-rko { background: #2563eb; color: white; width: auto; padding: 0 8px; font-size: 11px; font-weight: 800; gap: 4px; }
+        .btn-action.btn-rko:hover { background: #1d4ed8; }
+
+        .tree-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.8);
+            color: #1e293b;
+            font-size: 12px;
+            font-weight: 800;
+        }
+        .tree-toggle:hover { background: #ffffff; }
+
+        .over-text { color: var(--red) !important; font-weight: 800; }
+        .empty { padding: 60px 20px; color: var(--muted); text-align: center; }
+        .empty strong { display: block; margin-bottom: 6px; color: #334155; font-size: 15px; }
+
+        /* Modal Overlay (mengikuti gaya E-Planning) */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(4px);
+        }
+        .overlay.open { display: flex; }
+        .dialog {
+            display: flex;
+            width: min(1180px, 100%);
+            max-height: min(92vh, 920px);
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            background: white;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+        }
+        .dialog-head, .dialog-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; }
+        .dialog-head { border-bottom: 1px solid var(--line); background: #f8fafc; }
+        .dialog-head h2 { margin: 0; font-size: 17px; font-weight: 800; }
+        .dialog-head .dialog-sub { margin-top: 2px; font-size: 11px; color: var(--muted); }
+        .dialog-body { overflow: auto; padding: 20px; }
+
+        /* Modal RKO: penuh layar, 2 bilah kiri-kanan */
+        #rko-overlay { padding: 10px; }
+        #rko-overlay .dialog { height: calc(100vh - 20px); max-height: calc(100vh - 20px); width: 100%; max-width: 100%; }
+        #rko-overlay .dialog-body { flex: 1 1 auto; display: flex; min-height: 0; overflow: hidden; padding: 12px 16px 8px; }
+
+        /* Modal RKO: bertumpuk vertikal (konteks & kode rekening di atas tabel) */
+        .rko-stack { flex: 1 1 auto; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; }
+        .rko-pane { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line); border-radius: 12px; background: white; overflow: hidden; }
+        .rko-pane.pane-rek .pane-body { max-height: 210px; overflow: auto; }
+        .pane-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 14px;
+            background: #f1f5f9;
+            border-bottom: 1px solid var(--line);
+            color: #334155;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+        }
+        .pane-head .pane-title { color: #0f172a; font-size: 12px; font-weight: 800; text-transform: none; letter-spacing: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pane-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 12px 14px; }
+        .pane-body.is-flex { display: flex; flex-direction: column; overflow: hidden; }
+
+        /* Konteks struktur */
+        .rko-context {
+            display: grid;
+            gap: 6px;
+            margin: 0 0 12px;
+            padding: 12px 14px;
+            border: 1px solid var(--line);
+            border-left: 5px solid var(--blue);
+            border-radius: 10px;
+            background: #f8fafc;
+        }
+        .rko-context-row { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+        .rko-context-row span { color: var(--muted); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+        .rko-context-row strong { color: #0f172a; font-size: 12px; font-weight: 800; }
+
+        /* Kartu kode rekening */
+        .rek-list { display: grid; gap: 8px; }
+        .rek-list.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .rek-card { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: white; cursor: pointer; transition: all .15s ease; }
+        .rek-card:hover { border-color: #94a3b8; background: #f8fafc; }
+        .rek-card.active { border-color: var(--blue); background: #eff6ff; box-shadow: inset 0 0 0 1px var(--blue); }
+        .rek-head { display: flex; align-items: baseline; gap: 6px; }
+        .rek-kode { flex: 0 0 auto; color: #1e3a8a; font: 800 11px "JetBrains Mono", Consolas, monospace; }
+        .rek-nama { flex: 1 1 auto; min-width: 0; color: #0f172a; font-size: 11px; font-weight: 800; }
+        .rek-status { flex: 0 0 auto; font-size: 10px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; color: var(--green-dark); }
+        .rek-status.bad { color: var(--red); }
+        .rek-status.none { color: var(--muted); }
+        .rek-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 12px; margin: 4px 0 2px; }
+        .rek-metric { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+        .rek-metric span { color: var(--muted); font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+        .rek-metric strong { color: #0f172a; font: 800 11px "JetBrains Mono", Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .rek-metric.is-rko strong { color: var(--blue); }
+        .rek-progress { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+        .rek-progress .bar { flex: 1 1 auto; height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+        .rek-progress .bar span { display: block; height: 100%; width: 0; background: var(--blue); transition: width .15s ease; }
+        .rek-progress.ok .bar span { background: var(--green); }
+        .rek-progress.bad .bar span { background: var(--red); }
+        .rek-progress .txt { font-size: 10px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+
+        /* Tabel RKO 12 bulan */
+        .rko-scroll { flex: 1 1 auto; min-height: 120px; overflow: auto; }
+        .rko-table { width: 100%; min-width: 1400px; table-layout: fixed; border-collapse: collapse; }
+        .rko-table th { position: sticky; top: 0; z-index: 2; padding: 8px 4px; background: var(--navy-light); color: #ecfdf5; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; text-align: center; white-space: nowrap; }
+        .rko-table th.th-desc { text-align: left; padding-left: 10px; }
+        .rko-table th.th-num { text-align: right; padding-right: 10px; }
+        .rko-table td { padding: 5px 4px; border-bottom: 1px solid #f1f5f9; font-size: 11px; vertical-align: middle; }
+        .rko-table td.desc { padding-left: 10px; color: #111827; font-size: 11px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rko-table td.num { text-align: right; font: 400 11px "JetBrains Mono", Consolas, monospace; white-space: nowrap; color: #111827; }
+        .rko-table tr.item-row:hover td { background: #f8fafc; }
+        .rko-table tr.block-row td { background: #e2e8f0; font-weight: 800; color: #0f172a; border-top: 1.5px solid #64748b; border-bottom: 1.5px solid #64748b; }
+        .rko-table tr.block-row.subheader td { background: #f1f5f9; border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; }
+        .rko-table tr.block-row .block-title { text-align: left; padding-left: 10px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+        .rko-table tr.block-row.subheader .block-title { padding-left: 24px; }
+        .rko-table tr.unbalanced td.desc { color: var(--red); }
+        .rko-table td.bad { color: var(--red); font-weight: 800; }
+        .rko-table tfoot td { position: sticky; bottom: 0; z-index: 2; padding: 8px 4px; border-top: 2px solid var(--navy-light); background: var(--navy); color: white; font: 800 11px "JetBrains Mono", Consolas, monospace; }
+        .rko-table tfoot td.num { text-align: right; }
+        .rko-table tfoot td.desc { text-align: left; padding-left: 10px; font-family: inherit; text-transform: uppercase; letter-spacing: .04em; }
+        .rko-table th.th-act, .rko-table td.act { text-align: center; white-space: nowrap; }
+        .rko-table tfoot td.act { text-align: center; }
+        .rko-act { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: 0 1px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: #334155; cursor: pointer; }
+        .rko-act svg { display: block; }
+        .rko-act:hover { background: #f0fdf4; border-color: #10b981; color: var(--green-dark); }
+        .rko-act.is-clear:hover { background: #fef2f2; border-color: #ef4444; color: var(--red); }
+        .rko-table tr.block-row .rko-act { background: rgba(255,255,255,.85); }
+        .month-input { width: 100%; padding: 5px 6px; border: 1px solid transparent; border-radius: 6px; background: #f8fafc; font: 400 11px "JetBrains Mono", Consolas, monospace; text-align: right; color: #111827; }
+        .month-input:hover { border-color: #cbd5e1; background: #fff; }
+        .month-input:focus { outline: none; border-color: #10b981; background: #f0fdf4; box-shadow: inset 0 0 0 1px #10b981; }
+        .empty-cell { padding: 28px 10px !important; text-align: center; color: var(--muted); font-size: 12px; font-weight: 700; }
+
+        .rko-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-top: 12px; }
+        .rko-hint { font-size: 11px; color: var(--muted); }
+
+        .toast {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            z-index: 60;
+            max-width: min(500px, calc(100vw - 40px));
+            padding: 14px 18px;
+            transform: translateY(20px);
+            border-radius: 12px;
+            background: #0f172a;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 16px 32px rgba(15, 23, 42, 0.4);
+            opacity: 0;
+            pointer-events: none;
+            transition: all .25s ease;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.error { background: #991b1b; border-left: 5px solid #f87171; }
+
+        @media (max-width: 1100px) {
+            .rek-list.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 700px) {
+            .rek-list.cols-4 { grid-template-columns: minmax(0, 1fr); }
+        }
+        @media (max-width: 900px) {
+            .stats { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 640px) {
+            .topbar { flex-direction: column; align-items: flex-start; gap: 12px; }
+            .top-actions { flex-wrap: wrap; width: 100%; }
+            .top-actions .btn { flex: 1; min-width: 120px; text-align: center; }
+            .stats { grid-template-columns: 1fr; }
+            .toolbar { flex-direction: column; align-items: stretch; }
+            .toolbar-left { min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg>
+            </div>
+            <div>
+                <h1>E-RKO </h1>
+                <div class="subtitle"></div>
+            </div>
+        </div>
+        <div class="top-actions">
+            <button class="btn btn-outline" id="reload-button" type="button">🔄 Muat Ulang APBD</button>
+            <button class="btn btn-outline" id="excel-button" type="button" title="Cetak Excel berformula">📊 Cetak Excel</button>
+            <a class="btn btn-outline" href="E-Budgeting.html" style="text-decoration:none">💰 E-Budgeting</a>
+            <a class="btn btn-outline" href="E-Planning.html" style="text-decoration:none">⬅️ E-Planning</a>
+            <span class="lock-badge" id="lock-badge" hidden title="Data dikunci melalui Setting Akses">🔒 Terkunci</span>
+        </div>
+    </header>
+
+    <main>
+        <div class="notice">
+            <strong>ℹ️ Sumber Data E-RKO:</strong> Struktur (Program, Kegiatan, Sub-Kegiatan) dan pagu diambil dari <strong>APBD</strong>.
+            Rincian belanja (uraian, volume, satuan, harga) diambil dari data <strong>E-Planning</strong>. Tabel hanya menampilkan sampai
+            <strong>Sub-Kegiatan</strong>. Klik tombol <strong>RKO</strong> untuk membagi rincian belanja ke bulan <strong>Januari s.d. Desember</strong>.
+        </div>
+
+        <section class="stats" aria-label="Ringkasan RKO">
+            <div class="stat">
+                <div class="stat-label" id="stat-pagu-label">Total Pagu</div>
+                <div class="stat-value text-blue" id="stat-pagu">0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Total RKO Terinput</div>
+                <div class="stat-value text-green" id="stat-rko">0</div>
+                <div class="stat-meter" title="Persentase RKO terinput terhadap total pagu">
+                    <div class="stat-meter-track"><div class="stat-meter-fill" id="stat-rko-meter"></div></div>
+                    <span class="stat-meter-value" id="stat-rko-pct">0%</span>
+                </div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Sisa Pagu <span style="text-transform:none;font-weight:600;opacity:.75;"></span></div>
+                <div class="stat-value" id="stat-sisa">0</div>
+                <div class="stat-meter" title="Persentase sisa pagu terhadap total pagu">
+                    <div class="stat-meter-track"><div class="stat-meter-fill" id="stat-sisa-meter"></div></div>
+                    <span class="stat-meter-value" id="stat-sisa-pct">0%</span>
+                </div>
+            </div>
+            <div class="stat">
+                <div class="stat-counts">
+                    <div class="stat-count"><span class="stat-count-label">Program</span><span class="stat-count-value" id="stat-count-program">0</span></div>
+                    <div class="stat-count"><span class="stat-count-label">Kegiatan</span><span class="stat-count-value" id="stat-count-kegiatan">0</span></div>
+                    <div class="stat-count"><span class="stat-count-label">Sub-Kegiatan</span><span class="stat-count-value" id="stat-count-subkeg">0</span></div>
+                    <div class="stat-count"><span class="stat-count-label">Kode Rekening</span><span class="stat-count-value" id="stat-count-rekening">0</span></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="toolbar">
+                <div class="toolbar-left">
+                    <input class="search" id="search" type="search" placeholder="🔍 Cari kode atau uraian anggaran..." aria-label="Cari struktur anggaran">
+                    <button class="btn btn-detail btn-sm" id="detail-toggle" type="button" title="Buka semua rincian">🔽 Detail</button>
+                </div>
+                <div class="rko-hint">Klik 2× baris untuk membuka / menutup rincian</div>
+            </div>
+
+            <div class="hier-filters">
+                <div class="hier-field">
+                    <label for="hier-program">Program</label>
+                    <select id="hier-program" aria-label="Filter Program"></select>
+                </div>
+                <div class="hier-field">
+                    <label for="hier-kegiatan">Kegiatan</label>
+                    <select id="hier-kegiatan" aria-label="Filter Kegiatan" disabled></select>
+                </div>
+                <div class="hier-field">
+                    <label for="hier-subkeg">Sub-Kegiatan</label>
+                    <select id="hier-subkeg" aria-label="Filter Sub-Kegiatan" disabled></select>
+                </div>
+                <div class="hier-field">
+                    <label for="hier-rekening">Kode Rekening</label>
+                    <select id="hier-rekening" aria-label="Filter Kode Rekening" disabled></select>
+                </div>
+                <div class="hier-reset">
+                    <button class="btn btn-reset btn-sm" id="hier-reset" type="button" title="Reset semua filter">↺ Reset</button>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead class="table-apbd-head">
+                        <tr>
+                            <th style="width:140px">Kode</th>
+                            <th style="min-width:240px">Program dan Kegiatan</th>
+                            <th style="width:130px;text-align:right" id="th-pagu">Pagu</th>
+                            <th style="width:140px;text-align:right">RAB Terinput</th>
+                            <th style="width:130px;text-align:right">RKO Terinput</th>
+                            <th style="width:150px;text-align:right">Belum Terinput</th>
+                            <th style="width:120px;text-align:center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="main-body"></tbody>
+                </table>
+                <div id="empty-state" class="empty" hidden>
+                    <strong>Belum ada struktur anggaran</strong>
+                    Buka modul E-Planning untuk memuat struktur &amp; anggaran APBD, lalu muat ulang halaman ini.
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal RKO -->
+    <div class="overlay" id="rko-overlay" role="dialog" aria-modal="true" aria-labelledby="rko-title">
+        <section class="dialog">
+            <div class="dialog-head">
+                <div>
+                    <h2 id="rko-title">Rencana Kerja Operasional</h2>
+                    <div class="dialog-sub" id="rko-subtitle">Tahun Anggaran —</div>
+                </div>
+                <div class="row-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="rko-view-volume">Volume RKO</button>
+                    <button type="button" class="btn btn-outline btn-sm" id="rko-view-anggaran">Anggaran RKO</button>
+                    <button type="button" class="btn btn-outline btn-sm" data-close="rko-overlay" aria-label="Tutup">✕</button>
+                </div>
+            </div>
+            <div class="dialog-body">
+                <div class="rko-stack">
+                    <!-- Konteks struktur di atas tabel -->
+                    <div class="rko-context">
+                        <div class="rko-context-row"><span>Program</span><strong id="rko-ctx-program">-</strong></div>
+                        <div class="rko-context-row"><span>Kegiatan</span><strong id="rko-ctx-kegiatan">-</strong></div>
+                        <div class="rko-context-row"><span>Sub-Kegiatan</span><strong id="rko-ctx-sub">-</strong></div>
+                        <div class="rko-context-row"><span>Kode Rekening</span><strong id="rko-ctx-rekening">-</strong></div>
+                    </div>
+
+                    <!-- Palet Kode Rekening (4 kolom bila lebih dari 1) -->
+                    <div class="rko-pane pane-rek">
+                        <div class="pane-head"><span>Kode Rekening</span><span class="pane-title" id="pane-count">0</span></div>
+                        <div class="pane-body">
+                            <div id="rekening-list" class="rek-list"></div>
+                        </div>
+                    </div>
+
+                    <!-- Tabel 12 bulan -->
+                    <div class="rko-pane">
+                        <div class="pane-head"><span>INPUT RKO</span><span class="pane-title" id="rko-current">Belum ada Kode Rekening dipilih</span></div>
+                        <div class="pane-body is-flex">
+                            <div class="rko-scroll">
+                                <table class="rko-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="th-desc" style="width:170px">Uraian / Rincian</th>
+                                            <th class="th-num" style="width:46px">Vol</th>
+                                            <th style="width:56px">Sat</th>
+                                            <th class="th-num" style="width:80px">Harga</th>
+                                            <th class="th-num" style="width:92px">Jumlah</th>
+                                            <th style="width:62px">Jan</th>
+                                            <th style="width:62px">Feb</th>
+                                            <th style="width:62px">Mar</th>
+                                            <th style="width:62px">Apr</th>
+                                            <th style="width:62px">Mei</th>
+                                            <th style="width:62px">Jun</th>
+                                            <th style="width:62px">Jul</th>
+                                            <th style="width:62px">Agu</th>
+                                            <th style="width:62px">Sep</th>
+                                            <th style="width:62px">Okt</th>
+                                            <th style="width:62px">Nov</th>
+                                            <th style="width:62px">Des</th>
+                                            <th class="th-num" style="width:70px" id="th-rko-total">Total Vol</th>
+                                            <th class="th-num" style="width:70px" id="th-rko-diff">Selisih Vol</th>
+                                            <th class="th-act" style="width:64px">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="rko-body"></tbody>
+                                    <tfoot id="rko-foot"></tfoot>
+                                </table>
+                            </div>
+                            <div class="rko-toolbar">
+                                <div class="row-actions" style="flex-wrap:wrap">
+                                    <button type="button" class="btn btn-outline btn-sm" id="rko-even-all">↔ Bagi Rata Semua Kode Rekening</button>
+                                    <button type="button" class="btn btn-outline btn-sm" data-close="rko-overlay">Batal</button>
+                                    <button type="button" class="btn btn-primary btn-sm" id="rko-save">Simpan RKO</button>
+                                </div>
+                                <div class="rko-hint" id="rko-hint">Total volume bulan harus sama dengan Volume rincian.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        (() => {
+            "use strict";
+
+            /* ---------- Konfigurasi ---------- */
+            /* Struktur & pagu dari APBD (dibaca saja / read-only, tidak mengubah isi database) */
+            const SUPABASE_URL = "https://yewkffbatvrbtfliikia.supabase.co";
+            const SUPABASE_ANON_KEY = "sb_publishable_gh_LzjznODmbTtMBzt5aaA_sFTDMykg";
+            const APBD_APP_ID = "SIPD_PAGU_ADVANCED_v2";
+            const PAGU_MODE_MESSAGE = "sipandu-pagu-mode";
+            const VALID_PAGU_MODES = ["murni", "efisiensi", "perubahan", "perbandingan"];
+            const PAGU_MODE_LABELS = {
+                murni: "Pagu Murni",
+                efisiensi: "Pagu Efisiensi",
+                perubahan: "Pagu Perubahan",
+                perbandingan: "Perbandingan Pagu"
+            };
+
+            /* Rincian RAB diambil dari data E-Planning (hanya dibaca) */
+            const EPLAN_KEY = "sipandu_ebudgeting_v1";
+            const EPLAN_LEGACY_KEY = "sipandu_eplanning_v1";
+
+            /* Hasil pembagian Januari-Desember (disimpan di browser; nanti dipindah ke Supabase) */
+            const RKO_KEY = "sipandu_rko_v1";
+
+            const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+            const LEVELS = {
+                program: { label: "Program", child: "kegiatan" },
+                kegiatan: { label: "Kegiatan", child: "sub_kegiatan" },
+                sub_kegiatan: { label: "Sub-Kegiatan", child: "rekening" },
+                rekening: { label: "Kode Rekening", child: null }
+            };
+
+            let supa = null;
+
+            /* Informasi berkas RKO yang tersimpan (tahun anggaran). */
+            const rkoFile = { tahun: null };
+
+            const state = {
+                data: [],
+                expanded: {},
+                search: "",
+                filterHierarchy: { program: "all", kegiatan: "all", sub_kegiatan: "all", rekening: "all" },
+                paguMode: readStoredPaguMode(),
+                tahun: rkoFile.tahun || new Date().getFullYear(),
+                rko: loadRkoStore(),
+                targetId: null,
+                rekeningId: null,
+                draft: [],
+                dirty: false,
+                /* Mode tampilan tabel RKO: "volume" (isian) atau "anggaran" (nominal, hanya lihat). */
+                viewMode: "volume"
+            };
+
+            const byId = (id) => document.getElementById(id);
+
+            /* Ikon aksi baris (SVG garis, mengikuti warna teks tombol). */
+            const ICON_EVEN = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v5h-5"/></svg>`;
+            const ICON_CLEAR = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3a2 2 0 0 1 0-2.8l9-9a2 2 0 0 1 2.8 0l5.6 5.6a2 2 0 0 1 0 2.8L13 20.5z"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>`;
+
+            const formatMoney = (value) => new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 }).format(Math.round(Number(value) || 0));
+            const formatQty = (value) => new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 }).format(Number(value) || 0);
+            const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            })[character]);
+            const createId = () => window.crypto && crypto.randomUUID
+                ? crypto.randomUUID()
+                : `rko-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+
+            function notify(message, isError = false) {
+                const toast = byId("toast");
+                toast.textContent = message;
+                toast.classList.toggle("error", isError);
+                toast.classList.add("show");
+                clearTimeout(notify.timer);
+                notify.timer = setTimeout(() => toast.classList.remove("show"), 4200);
+            }
+
+            function parseDecimal(value, isMoney = false) {
+                if (value === null || value === undefined) return 0;
+                let text = String(value).trim().replace(/Rp/gi, "").trim();
+                if (!text) return 0;
+
+                if (text.includes(".") && text.includes(",")) {
+                    text = text.lastIndexOf(",") > text.lastIndexOf(".")
+                        ? text.replace(/\./g, "").replace(",", ".")
+                        : text.replace(/,/g, "");
+                } else if (text.includes(",")) {
+                    if (/^\d{1,3}(,\d{3})+$/.test(text)) {
+                        text = text.replace(/,/g, "");
+                    } else {
+                        text = text.replace(",", ".");
+                    }
+                } else if (text.includes(".")) {
+                    if (/^\d{1,3}(\.\d{3})+$/.test(text)) {
+                        text = text.replace(/\./g, "");
+                    }
+                }
+
+                const num = parseFloat(text);
+                return isNaN(num) || num < 0 ? 0 : num;
+            }
+
+            /* ---------- Mode pagu SIPD ---------- */
+            function readStoredPaguMode() {
+                try {
+                    const mode = localStorage.getItem(`${APBD_APP_ID}_viewMode`);
+                    return VALID_PAGU_MODES.includes(mode) ? mode : "perubahan";
+                } catch (error) {
+                    return "perubahan";
+                }
+            }
+
+            /* ---------- Utilitas struktur ---------- */
+            function findItem(items, id) {
+                for (const item of items) {
+                    if (item.id === id) return item;
+                    const found = item.children && findItem(item.children, id);
+                    if (found) return found;
+                }
+                return null;
+            }
+
+            function getParent(items, id, parent = null) {
+                for (const item of items) {
+                    if (item.id === id) return parent;
+                    const found = item.children && getParent(item.children, id, item);
+                    if (found) return found;
+                }
+                return null;
+            }
+
+            function normalizeRabRow(row) {
+                let tipe = "item";
+                if (row.tipe === "header") tipe = "header";
+                else if (row.tipe === "subheader" || row.tipe === "kelompok") tipe = "subheader";
+                return { ...row, tipe };
+            }
+
+            function rowAmount(row) {
+                if (row.tipe !== "item") return 0;
+                return Math.round(parseDecimal(row.volume) * parseDecimal(row.harga, true));
+            }
+
+            function activePaguItem(item) {
+                if (state.paguMode === "murni") return Number(item.paguMurni ?? item.pagu) || 0;
+                if (state.paguMode === "efisiensi") return Number(item.paguEfisiensi ?? item.pagu) || 0;
+                return Number(item.paguPerubahan ?? item.pagu) || 0;
+            }
+
+            function totals(item) {
+                if (item.type === "rekening") {
+                    return {
+                        pagu: activePaguItem(item),
+                        rab: (item.rab || []).reduce((sum, row) => sum + rowAmount(normalizeRabRow(row)), 0)
+                    };
+                }
+                let pagu = 0;
+                let rab = 0;
+                (item.children || []).forEach((child) => {
+                    const childTotals = totals(child);
+                    pagu += childTotals.pagu;
+                    rab += childTotals.rab;
+                });
+                return { pagu, rab };
+            }
+
+            /* ---------- Kunci baris RAB (stabil terhadap perubahan urutan) ---------- */
+            function normalizeKeyText(text) {
+                return String(text || "").trim().toLowerCase().replace(/\s+/g, " ");
+            }
+
+            function buildRowKeys(rows) {
+                const counter = new Map();
+                return rows.map((row) => {
+                    const base = `${row.tipe}|${normalizeKeyText(row.uraian)}`;
+                    const total = (counter.get(base) || 0) + 1;
+                    counter.set(base, total);
+                    return `${base}#${total}`;
+                });
+            }
+
+            /* ---------- Penyimpanan hasil RKO (browser) ---------- */
+            function loadRkoStore() {
+                try {
+                    const raw = localStorage.getItem(RKO_KEY);
+                    if (!raw) return {};
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || typeof parsed !== "object") return {};
+                    /* Versi 1 menyimpan nominal uang; versi 2 menyimpan volume. */
+                    if (Number(parsed.version) !== 2) return {};
+                    rkoFile.tahun = Number(parsed.tahun) || null;
+                    return parsed.items && typeof parsed.items === "object" ? parsed.items : {};
+                } catch (error) {
+                    console.error("Gagal memuat data RKO:", error);
+                    return {};
+                }
+            }
+
+            function saveRkoStore() {
+                try {
+                    localStorage.setItem(RKO_KEY, JSON.stringify({
+                        version: 2,
+                        tahun: state.tahun,
+                        updatedAt: new Date().toISOString(),
+                        items: state.rko
+                    }));
+                    return true;
+                } catch (error) {
+                    console.error("Gagal menyimpan data RKO:", error);
+                    notify("Data RKO gagal disimpan. Periksa ruang penyimpanan browser.", true);
+                    return false;
+                }
+            }
+
+            /* Bulan RKO menyimpan VOLUME, bukan nominal uang. */
+            const roundQty = (value) => Math.round((Number(value) || 0) * 1000) / 1000;
+
+            function normalizeMonths(value) {
+                const source = Array.isArray(value) ? value : [];
+                return Array.from({ length: 12 }, (_, index) => roundQty(source[index]));
+            }
+
+            function splitEven(total) {
+                const amount = roundQty(total);
+                const units = Math.round(amount * 1000);
+                const base = Math.floor(units / 12);
+                const rest = units - base * 12;
+                return Array.from({ length: 12 }, (_, index) => (base + (index < rest ? 1 : 0)) / 1000);
+            }
+
+            const rowTotal = (row) => roundQty((row.months || []).reduce((sum, value) => sum + (Number(value) || 0), 0));
+            const sameQty = (a, b) => Math.abs(roundQty(a) - roundQty(b)) < 0.0005;
+
+            /* Nominal uang dari sebaran volume bulanan: volume bulan x harga satuan. */
+            function monthsMoney(months, harga) {
+                const price = Number(harga) || 0;
+                return (months || []).reduce((sum, value) => sum + Math.round((Number(value) || 0) * price), 0);
+            }
+
+            /* ---------- Sumber data ---------- */
+            function readEplanTree() {
+                try {
+                    const raw = localStorage.getItem(EPLAN_KEY) || localStorage.getItem(EPLAN_LEGACY_KEY);
+                    if (!raw) return [];
+                    const parsed = JSON.parse(raw);
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (error) {
+                    console.error("Gagal membaca data E-Planning:", error);
+                    return [];
+                }
+            }
+
+            function collectRabByKode(items, map = {}) {
+                items.forEach((item) => {
+                    if (item.type === "rekening" && Array.isArray(item.rab) && item.rab.length) {
+                        map[item.kode] = item.rab;
+                    }
+                    if (item.children) collectRabByKode(item.children, map);
+                });
+                return map;
+            }
+
+            function buildNodeFromApbd(node, rabByKode) {
+                const isRekening = node.type === "rekening";
+                const paguMurni = isRekening ? parseDecimal(node.paguMurni || node.pagu || 0, true) : 0;
+                const paguEfisiensi = isRekening ? parseDecimal(node.paguEfisiensi || node.pagu || 0, true) : 0;
+                const paguPerubahan = isRekening ? parseDecimal(node.paguPerubahan || node.pagu || 0, true) : 0;
+
+                return {
+                    id: createId(),
+                    type: node.type || "program",
+                    kode: node.kode || "",
+                    uraian: node.uraian || "",
+                    pagu: paguPerubahan,
+                    paguMurni,
+                    paguEfisiensi,
+                    paguPerubahan,
+                    children: (node.children || []).map((child) => buildNodeFromApbd(child, rabByKode)),
+                    rab: isRekening ? (rabByKode[node.kode] || []) : []
+                };
+            }
+
+            async function fetchApbdPagu() {
+                if (typeof supabase === "undefined") {
+                    throw new Error("Library Supabase tidak terdeteksi. Periksa koneksi internet lalu muat ulang halaman.");
+                }
+                if (!supa) supa = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+                const { data, error } = await supa
+                    .from("sipd_main_document")
+                    .select("pagu")
+                    .eq("app_id", APBD_APP_ID)
+                    .maybeSingle();
+
+                if (error) throw new Error("Gagal mengambil data APBD: " + error.message);
+                return Array.isArray(data && data.pagu) ? data.pagu : [];
+            }
+
+            function hasExpandedRows() {
+                return Object.keys(state.expanded).some((id) => state.expanded[id]);
+            }
+
+            function updateDetailToggle() {
+                const button = byId("detail-toggle");
+                if (!button) return;
+                const expanded = hasExpandedRows();
+                button.textContent = expanded ? "🔼 Compact" : "🔽 Detail";
+                button.title = expanded ? "Tutup semua rincian" : "Buka semua rincian";
+            }
+
+            function setAllExpanded(items, value) {
+                items.forEach((item) => {
+                    state.expanded[item.id] = value;
+                    if (item.children) setAllExpanded(item.children, value);
+                });
+            }
+
+            async function loadStructure({ silent = false } = {}) {
+                const eplanTree = readEplanTree();
+                const rabByKode = collectRabByKode(eplanTree);
+                let apbd = [];
+
+                try {
+                    apbd = await fetchApbdPagu();
+                } catch (error) {
+                    console.error(error);
+                    apbd = [];
+                }
+
+                if (apbd.length) {
+                    state.data = apbd.map((node) => buildNodeFromApbd(node, rabByKode));
+                    setAllExpanded(state.data, true);
+                    if (!silent) notify("Struktur & pagu dimuat dari APBD. Rincian belanja diambil dari data E-Planning.");
+                } else if (eplanTree.length) {
+                    state.data = eplanTree;
+                    setAllExpanded(state.data, true);
+                    if (!silent) notify("Data APBD tidak tersedia — memakai struktur tersimpan dari E-Planning.", true);
+                } else {
+                    state.data = [];
+                    if (!silent) notify("Struktur belum tersedia. Buka modul E-Planning dahulu.", true);
+                }
+
+                render();
+            }
+
+            /* ---------- Ringkasan RKO per kode rekening ---------- */
+            function storedMonths(kode, key) {
+                const bucket = state.rko[kode];
+                return bucket ? normalizeMonths(bucket[key]) : new Array(12).fill(0);
+            }
+
+            function rekeningSummary(rekening) {
+                /* Kode rekening yang sedang dibuka: pakai draft agar angka ikut berubah saat diisi. */
+                if (rekening.id === state.rekeningId && state.draft.length) {
+                    let rab = 0;
+                    let rko = 0;
+                    state.draft.forEach((row) => {
+                        if (row.tipe !== "item") return;
+                        rab += row.jumlah;
+                        /* Nilai RKO dalam rupiah = sebaran volume x harga satuan. */
+                        rko += monthsMoney(row.months, row.harga);
+                    });
+                    return { pagu: activePaguItem(rekening), rab, rko };
+                }
+
+                const rows = (rekening.rab || []).map(normalizeRabRow);
+                const keys = buildRowKeys(rows);
+                let rab = 0;
+                let rko = 0;
+                rows.forEach((row, index) => {
+                    if (row.tipe !== "item") return;
+                    rab += rowAmount(row);
+                    rko += monthsMoney(storedMonths(rekening.kode, keys[index]), parseDecimal(row.harga, true));
+                });
+                return { pagu: activePaguItem(rekening), rab, rko };
+            }
+
+            function totalsRko(item) {
+                if (item.type === "rekening") {
+                    const summary = rekeningSummary(item);
+                    return { rab: summary.rab, rko: summary.rko };
+                }
+                let rab = 0;
+                let rko = 0;
+                (item.children || []).forEach((child) => {
+                    const childTotals = totalsRko(child);
+                    rab += childTotals.rab;
+                    rko += childTotals.rko;
+                });
+                return { rab, rko };
+            }
+
+            /* Hitung jumlah tiap level hierarki untuk palet ringkasan. */
+            function countLevels(item, acc) {
+                if (item.type === "program") acc.program += 1;
+                else if (item.type === "kegiatan") acc.kegiatan += 1;
+                else if (item.type === "sub_kegiatan") acc.sub_kegiatan += 1;
+                else if (item.type === "rekening") acc.rekening += 1;
+                (item.children || []).forEach((child) => countLevels(child, acc));
+            }
+
+            /* ---------- Render tabel utama ---------- */
+            function render() {
+                const body = byId("main-body");
+                body.replaceChildren();
+                document.body.dataset.paguMode = state.paguMode;
+
+                const modeLabel = PAGU_MODE_LABELS[state.paguMode] || PAGU_MODE_LABELS.perubahan;
+                byId("stat-pagu-label").textContent = `Total ${modeLabel}`;
+                byId("th-pagu").textContent = modeLabel;
+
+                let totalPagu = 0;
+                let totalRab = 0;
+                let totalRko = 0;
+                const acc = { program: 0, kegiatan: 0, sub_kegiatan: 0, rekening: 0 };
+
+                const view = filterTree(state.data);
+                view.forEach((item) => {
+                    totalPagu += totals(item).pagu;
+                    const rkoTotals = totalsRko(item);
+                    totalRab += rkoTotals.rab;
+                    totalRko += rkoTotals.rko;
+                    countLevels(item, acc);
+                });
+
+                const belum = totalRab - totalRko;
+
+                const totalSisa = totalPagu - totalRko;
+
+                byId("stat-pagu").textContent = formatMoney(totalPagu);
+                byId("stat-rko").textContent = formatMoney(totalRko);
+                byId("stat-sisa").textContent = formatMoney(totalSisa);
+                byId("stat-sisa").className = `stat-value ${totalSisa < 0 ? "text-red" : ""}`;
+
+                // Indikator persentase mengikuti nominal tersimpan (2 angka desimal)
+                const pctRko = totalPagu > 0 ? (totalRko / totalPagu) * 100 : 0;
+                const pctSisa = totalPagu > 0 ? (totalSisa / totalPagu) * 100 : 0;
+                byId("stat-rko-meter").style.width = `${Math.max(0, Math.min(100, pctRko))}%`;
+                byId("stat-rko-pct").textContent = `${pctRko.toFixed(2)}%`;
+                byId("stat-sisa-meter").style.width = `${Math.max(0, Math.min(100, pctSisa))}%`;
+                byId("stat-sisa-meter").classList.toggle("is-over", totalSisa < 0);
+                byId("stat-sisa-pct").textContent = `${pctSisa.toFixed(2)}%`;
+                byId("stat-sisa-pct").classList.toggle("is-over", totalSisa < 0);
+
+                byId("stat-count-program").textContent = String(acc.program);
+                byId("stat-count-kegiatan").textContent = String(acc.kegiatan);
+                byId("stat-count-subkeg").textContent = String(acc.sub_kegiatan);
+                byId("stat-count-rekening").textContent = String(acc.rekening);
+                byId("empty-state").hidden = state.data.length > 0;
+
+                if (state.data.length) {
+                    const totalRow = document.createElement("tr");
+                    totalRow.style.cssText = "background:#0f172a;color:#fff;font-weight:800;";
+                    totalRow.innerHTML = `
+                        <td style="background:#0f172a;color:#fff;text-align:center;font-weight:900">TOTAL</td>
+                        <td style="background:#0f172a;color:#fff;font-style:italic">PAGU ANGGARAN</td>
+                        <td class="money" style="background:#0f172a;color:#fff">${formatMoney(totalPagu)}</td>
+                        <td class="money" style="background:#0f172a;color:#fff">${formatMoney(totalRab)}</td>
+                        <td class="money" style="background:#0f172a;color:#fff">${formatMoney(totalRko)}</td>
+                        <td class="money" style="background:#0f172a;color:#fff;${belum !== 0 ? "color:#fca5a5" : ""}">${formatMoney(belum)}</td>
+                        <td style="background:#0f172a"></td>`;
+                    body.appendChild(totalRow);
+                }
+
+                renderRows(view, 0, state.search.trim().toLocaleLowerCase("id"), body);
+                updateDetailToggle();
+                updateHierarchyOptions();
+            }
+
+            function hasMatch(item, query) {
+                return !query ||
+                    `${item.kode} ${item.uraian}`.toLocaleLowerCase("id").includes(query) ||
+                    (item.children || []).some((child) => hasMatch(child, query));
+            }
+
+            function hierarchyActive() {
+                const fh = state.filterHierarchy;
+                return fh.program !== "all" || fh.kegiatan !== "all" || fh.sub_kegiatan !== "all" || fh.rekening !== "all";
+            }
+
+            function matchesHierarchy(item) {
+                const fh = state.filterHierarchy;
+                if (fh.program !== "all" && item.type === "program" && String(item.id) !== String(fh.program)) return false;
+                if (fh.kegiatan !== "all" && item.type === "kegiatan" && String(item.id) !== String(fh.kegiatan)) return false;
+                if (fh.sub_kegiatan !== "all" && item.type === "sub_kegiatan" && String(item.id) !== String(fh.sub_kegiatan)) return false;
+                if (fh.rekening !== "all" && item.type === "rekening" && String(item.id) !== String(fh.rekening)) return false;
+                return true;
+            }
+
+            /* Pangkas pohon sesuai filter hierarki (meniru perilaku APBD). */
+            function filterTree(items) {
+                if (!hierarchyActive()) return items;
+                const out = [];
+                for (const item of items) {
+                    if (!matchesHierarchy(item)) continue;
+                    if (item.children && item.children.length) {
+                        out.push({ ...item, children: filterTree(item.children) });
+                    } else {
+                        out.push(item);
+                    }
+                }
+                return out;
+            }
+
+            function collectByType(items, type) {
+                return items.flatMap((item) => [
+                    ...(item.type === type ? [item] : []),
+                    ...(item.children ? collectByType(item.children, type) : [])
+                ]);
+            }
+
+            function findInTree(items, id) {
+                for (const item of items) {
+                    if (String(item.id) === String(id)) return item;
+                    if (item.children) {
+                        const found = findInTree(item.children, id);
+                        if (found) return found;
+                    }
+                }
+                return null;
+            }
+
+            function handleHierarchyChange(level) {
+                const select = byId(`hier-${level === "sub_kegiatan" ? "subkeg" : level}`);
+                if (!select) return;
+                state.filterHierarchy[level] = select.value;
+                if (level === "program") {
+                    state.filterHierarchy.kegiatan = "all";
+                    state.filterHierarchy.sub_kegiatan = "all";
+                    state.filterHierarchy.rekening = "all";
+                } else if (level === "kegiatan") {
+                    state.filterHierarchy.sub_kegiatan = "all";
+                    state.filterHierarchy.rekening = "all";
+                } else if (level === "sub_kegiatan") {
+                    state.filterHierarchy.rekening = "all";
+                }
+                render();
+            }
+
+            function updateHierarchyOptions() {
+                const progSelect = byId("hier-program");
+                const kegSelect = byId("hier-kegiatan");
+                const subkegSelect = byId("hier-subkeg");
+                const rekSelect = byId("hier-rekening");
+                if (!progSelect || !kegSelect || !subkegSelect || !rekSelect) return;
+
+                const programs = collectByType(state.data, "program");
+                progSelect.innerHTML = '<option value="all">SEMUA PROGRAM</option>' +
+                    programs.map((p) => `<option value="${escapeHtml(p.id)}" ${String(state.filterHierarchy.program) === String(p.id) ? "selected" : ""}>${escapeHtml(p.kode)} - ${escapeHtml(p.uraian)}</option>`).join("");
+
+                let kegiatanList = [];
+                kegSelect.disabled = state.filterHierarchy.program === "all";
+                if (state.filterHierarchy.program !== "all") {
+                    const selectedProg = programs.find((p) => String(p.id) === String(state.filterHierarchy.program));
+                    if (selectedProg && selectedProg.children) {
+                        kegiatanList = selectedProg.children.filter((c) => c.type === "kegiatan");
+                    }
+                }
+                kegSelect.innerHTML = '<option value="all">SEMUA KEGIATAN</option>' +
+                    kegiatanList.map((k) => `<option value="${escapeHtml(k.id)}" ${String(state.filterHierarchy.kegiatan) === String(k.id) ? "selected" : ""}>${escapeHtml(k.kode)} - ${escapeHtml(k.uraian)}</option>`).join("");
+
+                let subkegList = [];
+                subkegSelect.disabled = state.filterHierarchy.kegiatan === "all";
+                if (state.filterHierarchy.kegiatan !== "all") {
+                    const selectedKeg = findInTree(state.data, state.filterHierarchy.kegiatan);
+                    if (selectedKeg && selectedKeg.children) {
+                        subkegList = selectedKeg.children.filter((s) => s.type === "sub_kegiatan");
+                    }
+                }
+                subkegSelect.innerHTML = '<option value="all">SEMUA SUB-KEGIATAN</option>' +
+                    subkegList.map((s) => `<option value="${escapeHtml(s.id)}" ${String(state.filterHierarchy.sub_kegiatan) === String(s.id) ? "selected" : ""}>${escapeHtml(s.kode)} - ${escapeHtml(s.uraian)}</option>`).join("");
+
+                let rekeningList = [];
+                rekSelect.disabled = state.filterHierarchy.sub_kegiatan === "all";
+                if (state.filterHierarchy.sub_kegiatan !== "all") {
+                    const selectedSub = findInTree(state.data, state.filterHierarchy.sub_kegiatan);
+                    if (selectedSub && selectedSub.children) {
+                        rekeningList = selectedSub.children.filter((r) => r.type === "rekening");
+                    }
+                }
+                rekSelect.innerHTML = '<option value="all">SEMUA REKENING</option>' +
+                    rekeningList.map((r) => `<option value="${escapeHtml(r.id)}" ${String(state.filterHierarchy.rekening) === String(r.id) ? "selected" : ""}>${escapeHtml(r.kode)} - ${escapeHtml(r.uraian)}</option>`).join("");
+
+                const resetBtn = byId("hier-reset");
+                if (resetBtn) resetBtn.disabled = !hierarchyActive();
+            }
+
+            /* ---------- Status kunci data (diatur dari Setting Akses) ---------- */
+            const FORM_FILE = "E-RKO.html";
+            let formLocked = readFormLockedState();
+
+            function readFormLockedState() {
+                try {
+                    const states = JSON.parse(localStorage.getItem("sipandu_form_lock_state") || "{}");
+                    /* Hanya terkunci jika admin memang menyalakan lock untuk modul ini. */
+                    return states[FORM_FILE] === true;
+                } catch (error) {
+                    return false;
+                }
+            }
+
+            function applyLockState() {
+                formLocked = readFormLockedState();
+                const badge = byId("lock-badge");
+                if (badge) badge.hidden = !formLocked;
+                if (formLocked) byId("rko-overlay").classList.remove("open");
+                render();
+            }
+
+            function renderRows(items, depth, query, body) {
+                items.forEach((item) => {
+                    /* Tabel utama hanya sampai level Sub-Kegiatan. */
+                    if (item.type === "rekening") return;
+                    if (!hasMatch(item, query)) return;
+
+                    const summary = totals(item);
+                    const rkoTotals = totalsRko(item);
+                    const belum = rkoTotals.rab - rkoTotals.rko;
+                    const childAllowed = LEVELS[item.type].child;
+                    const isSubKegiatan = item.type === "sub_kegiatan";
+                    const expandable = Boolean(childAllowed && !isSubKegiatan && item.children && item.children.length);
+                    const expanded = Boolean(state.expanded[item.id] || query);
+
+                    const row = document.createElement("tr");
+                    row.className = `level-${item.type}`;
+                    row.dataset.id = item.id;
+                    if (expandable) row.classList.add("expandable");
+
+                    const toggle = expandable
+                        ? `<button class="tree-toggle" data-action="toggle" data-id="${escapeHtml(item.id)}">${expanded ? "▾" : "▸"}</button>`
+                        : '<span style="width:20px"></span>';
+
+                    row.innerHTML = `
+                        <td class="code border-cell">${escapeHtml(item.kode)}</td>
+                        <td class="description border-cell">
+                            <div class="level-name" style="padding-left:${depth * 20}px">
+                                ${toggle}<span>${escapeHtml(item.uraian)}</span>
+                            </div>
+                        </td>
+                        <td class="money border-cell">${formatMoney(summary.pagu)}</td>
+                        <td class="money border-cell">${formatMoney(rkoTotals.rab)}</td>
+                        <td class="money border-cell">${formatMoney(rkoTotals.rko)}</td>
+                        <td class="money border-cell ${belum !== 0 ? "over-text" : ""}">${formatMoney(belum)}</td>
+                        <td class="actions border-cell">
+                            <div class="row-actions" style="justify-content:center">
+                                ${isSubKegiatan ? `<button class="btn-action btn-rko" data-action="rko" data-id="${escapeHtml(item.id)}" title="${formLocked ? "Data terkunci — buka melalui Setting Akses" : "Bagi rincian belanja ke Januari-Desember"}"${formLocked ? " disabled" : ""}>RKO</button>` : ""}
+                            </div>
+                        </td>`;
+
+                    body.appendChild(row);
+                    if (expandable && expanded && item.children && item.children.length) {
+                        renderRows(item.children, depth + 1, query, body);
+                    }
+                });
+            }
+
+            /* ---------- Modal RKO ---------- */
+            function currentSubItem() {
+                return state.targetId ? findItem(state.data, state.targetId) : null;
+            }
+
+            function currentRekening() {
+                return state.rekeningId ? findItem(state.data, state.rekeningId) : null;
+            }
+
+            function buildDraft(rekening) {
+                const rows = (rekening.rab || []).map(normalizeRabRow);
+                const keys = buildRowKeys(rows);
+                return rows.map((row, index) => ({
+                    tipe: row.tipe,
+                    uraian: row.uraian || "",
+                    volume: parseDecimal(row.volume),
+                    satuan: row.satuan || "",
+                    harga: parseDecimal(row.harga, true),
+                    jumlah: rowAmount(row),
+                    key: keys[index],
+                    months: row.tipe === "item" ? storedMonths(rekening.kode, keys[index]) : new Array(12).fill(0)
+                }));
+            }
+
+            function openRko(subItem) {
+                state.targetId = subItem.id;
+                const rekenings = (subItem.children || []).filter((child) => child.type === "rekening");
+                state.rekeningId = rekenings.length ? rekenings[0].id : null;
+                state.draft = rekenings.length ? buildDraft(rekenings[0]) : [];
+                state.dirty = false;
+
+                const kegiatan = getParent(state.data, subItem.id);
+                const program = kegiatan ? getParent(state.data, kegiatan.id) : null;
+                const label = (node) => node ? `${node.kode} — ${node.uraian}` : "-";
+
+                byId("rko-title").textContent = "Rencana Kerja Operasional";
+                byId("rko-subtitle").textContent = `Tahun Anggaran ${state.tahun}`;
+                byId("rko-ctx-program").textContent = label(program);
+                byId("rko-ctx-kegiatan").textContent = label(kegiatan);
+                byId("rko-ctx-sub").textContent = label(subItem);
+                byId("rko-overlay").classList.add("open");
+                renderRko();
+            }
+
+            function selectRekening(rekeningId) {
+                if (state.rekeningId === rekeningId) return;
+                if (state.dirty && !window.confirm("Pembagian bulan pada kode rekening ini belum disimpan. Pindah tanpa menyimpan?")) {
+                    return;
+                }
+                const rekening = findItem(state.data, rekeningId);
+                state.rekeningId = rekeningId;
+                state.draft = rekening ? buildDraft(rekening) : [];
+                state.dirty = false;
+                renderRko();
+            }
+
+            function renderRko() {
+                const subItem = currentSubItem();
+                if (!subItem) {
+                    notify("Sub-Kegiatan tidak ditemukan.", true);
+                    byId("rko-overlay").classList.remove("open");
+                    return;
+                }
+
+                const rekenings = (subItem.children || []).filter((child) => child.type === "rekening");
+                if (state.rekeningId && !rekenings.some((rekening) => rekening.id === state.rekeningId)) {
+                    state.rekeningId = null;
+                    state.draft = [];
+                }
+
+                renderRekeningList(rekenings);
+                renderRkoTable();
+            }
+
+            function renderRekeningList(rekenings) {
+                byId("pane-count").textContent = `${rekenings.length} kode`;
+                const list = byId("rekening-list");
+
+                if (!rekenings.length) {
+                    list.className = "rek-list";
+                    list.innerHTML = `<div class="empty" style="padding:18px 8px">Belum ada Kode Rekening pada Sub-Kegiatan ini.</div>`;
+                    return;
+                }
+
+                /* Selalu tata 4 bilah horizontal; hanya kartu yang ada yang tampil,
+                   slot kosong tidak dirender sehingga palet tidak memanjang. */
+                list.className = "rek-list cols-4";
+
+                list.innerHTML = rekenings.map((rekening) => {
+                    const summary = rekeningSummary(rekening);
+                    const belum = summary.rab - summary.rko;
+                    const persen = summary.rab > 0 ? (summary.rko / summary.rab) * 100 : 0;
+                    const barPersen = Math.max(0, Math.min(100, persen));
+
+                    let statusKelas = "none";
+                    let statusText = "BELUM ADA RAB";
+                    if (summary.rab > 0) {
+                        const sesuai = belum === 0;
+                        statusKelas = sesuai ? "" : "bad";
+                        statusText = sesuai ? "SESUAI" : "TIDAK SESUAI";
+                    }
+                    const barKelas = belum === 0 && summary.rab > 0 ? "ok" : (persen > 100 || belum < 0 ? "bad" : "");
+                    const labelPersen = summary.rab > 0 ? `${Math.round(persen)}% terinput` : "Belum ada rincian";
+
+                    return `
+                    <div class="rek-card ${rekening.id === state.rekeningId ? "active" : ""}" data-rekening-id="${escapeHtml(rekening.id)}">
+                        <div class="rek-head">
+                            <span class="rek-kode">${escapeHtml(rekening.kode)}</span>
+                            <span class="rek-nama">${escapeHtml(rekening.uraian)}</span>
+                            <span class="rek-status ${statusKelas}">${statusText}</span>
+                        </div>
+                        <div class="rek-metrics">
+                            <div class="rek-metric"><span>${escapeHtml(PAGU_MODE_LABELS[state.paguMode] || "Pagu")}</span><strong>${formatMoney(summary.pagu)}</strong></div>
+                            <div class="rek-metric"><span>Rincian RAB</span><strong>${formatMoney(summary.rab)}</strong></div>
+                            <div class="rek-metric is-rko"><span>RKO Terbagi</span><strong>${formatMoney(summary.rko)}</strong></div>
+                        </div>
+                        <div class="rek-progress ${barKelas}">
+                            <div class="bar"><span style="width:${barPersen}%"></span></div>
+                            <div class="txt">${labelBelum(belum, summary.rab)}</div>
+                        </div>
+                    </div>`;
+                }).join("");
+            }
+
+            function labelBelum(belum, rab) {
+                if (rab <= 0) return "Belum ada rincian";
+                if (belum === 0) return "100% terinput";
+                return `Sisa ${formatMoney(belum)}`;
+            }
+
+            /* Sub total per blok (Header / Sub Header): volume & nominal per bulan. */
+            function blankSum() {
+                return {
+                    volMonths: new Array(12).fill(0),
+                    moneyMonths: new Array(12).fill(0),
+                    volTarget: 0,
+                    moneyTarget: 0
+                };
+            }
+
+            function addRowToSum(sum, row) {
+                if (!sum) return;
+                const price = Number(row.harga) || 0;
+                for (let index = 0; index < 12; index += 1) {
+                    const volume = roundQty(row.months[index]);
+                    sum.volMonths[index] = roundQty(sum.volMonths[index] + volume);
+                    sum.moneyMonths[index] += Math.round(volume * price);
+                }
+                sum.volTarget = roundQty(sum.volTarget + (Number(row.volume) || 0));
+                sum.moneyTarget += Number(row.jumlah) || 0;
+            }
+
+            const sumVolume = (sum) => roundQty(sum.volMonths.reduce((total, value) => total + value, 0));
+            const sumMoney = (sum) => sum.moneyMonths.reduce((total, value) => total + value, 0);
+
+            function blockSums(rows) {
+                const sums = new Map();
+                let currentHeader = -1;
+                let currentSub = -1;
+                rows.forEach((row, index) => {
+                    if (row.tipe === "header") {
+                        currentHeader = index;
+                        currentSub = -1;
+                        sums.set(index, blankSum());
+                        return;
+                    }
+                    if (row.tipe === "subheader") {
+                        currentSub = index;
+                        sums.set(index, blankSum());
+                        return;
+                    }
+                    if (currentHeader >= 0) addRowToSum(sums.get(currentHeader), row);
+                    if (currentSub >= 0) addRowToSum(sums.get(currentSub), row);
+                });
+                return sums;
+            }
+
+            function grandSums(rows) {
+                const sum = blankSum();
+                rows.forEach((row) => {
+                    if (row.tipe === "item") addRowToSum(sum, row);
+                });
+                return sum;
+            }
+
+            const isAnggaran = () => state.viewMode === "anggaran";
+
+            /* Mode tampilan: Volume (isian) / Anggaran (nominal, read-only). */
+            function setViewMode(mode) {
+                if (state.viewMode === mode) return;
+                state.viewMode = mode;
+                const volBtn = byId("rko-view-volume");
+                const angBtn = byId("rko-view-anggaran");
+                if (volBtn && angBtn) {
+                    volBtn.className = mode === "volume" ? "btn btn-primary btn-sm" : "btn btn-outline btn-sm";
+                    angBtn.className = mode === "anggaran" ? "btn btn-primary btn-sm" : "btn btn-outline btn-sm";
+                }
+                renderRkoTable();
+            }
+
+            /* Sel bulan untuk baris Header / Sub Header (ikut mode tampilan). */
+            function blockMonthCells(sum, index, anggaran) {
+                const source = anggaran ? sum.moneyMonths : sum.volMonths;
+                return source.map((value, month) =>
+                    `<td class="num" data-block-month="${index}-${month}">${value ? (anggaran ? formatMoney(value) : formatQty(value)) : ""}</td>`
+                ).join("");
+            }
+
+            function renderRkoTable() {
+                const body = byId("rko-body");
+                const foot = byId("rko-foot");
+                const rekening = currentRekening();
+                const anggaran = isAnggaran();
+                const label = rekening ? `${rekening.kode} — ${rekening.uraian}` : null;
+
+                byId("rko-current").textContent = label || "Belum ada Kode Rekening dipilih";
+                byId("rko-ctx-rekening").textContent = label || "-";
+                byId("th-rko-total").textContent = anggaran ? "Total (Rp)" : "Total Vol";
+                byId("th-rko-diff").textContent = anggaran ? "Selisih (Rp)" : "Selisih Vol";
+                byId("rko-hint").textContent = anggaran
+                    ? "Tampilan nominal uang (volume × harga satuan). Untuk mengubah, klik tombol Volume RKO."
+                    : "Isi volume tiap bulan (bisa tempel / Ctrl+V blok Jan-Des dari Excel). Total volume bulan harus sama dengan Volume rincian.";
+
+                if (!rekening) {
+                    body.innerHTML = `<tr><td class="empty-cell" colspan="20">Pilih Kode Rekening di atas terlebih dahulu.</td></tr>`;
+                    foot.innerHTML = "";
+                    return;
+                }
+                if (!state.draft.length) {
+                    body.innerHTML = `<tr><td class="empty-cell" colspan="20">Kode rekening ini belum memiliki rincian belanja. Isi dahulu pada modul E-Planning (tombol RAB).</td></tr>`;
+                    foot.innerHTML = "";
+                    return;
+                }
+
+                const sums = blockSums(state.draft);
+                /* Kolom aksi: hanya ikon (bagi rata / kosongkan). Tidak ada di mode nominal. */
+                const actCell = (index) => anggaran
+                    ? `<td class="act"></td>`
+                    : `<td class="act">
+                        <button type="button" class="rko-act" data-act="even" data-row="${index}" title="Bagi Rata 12 Bulan">${ICON_EVEN}</button>
+                        <button type="button" class="rko-act is-clear" data-act="clear" data-row="${index}" title="Kosongkan Bulan">${ICON_CLEAR}</button>
+                    </td>`;
+
+                body.innerHTML = state.draft.map((row, index) => {
+                    if (row.tipe !== "item") {
+                        const sum = sums.get(index) || blankSum();
+                        const volDiff = roundQty(sumVolume(sum) - sum.volTarget);
+                        const moneyDiff = sumMoney(sum) - sum.moneyTarget;
+                        const bad = anggaran ? moneyDiff !== 0 : volDiff !== 0;
+                        return `
+                        <tr class="block-row ${row.tipe === "header" ? "header" : "subheader"}">
+                            <td class="block-title" colspan="4">${escapeHtml(row.uraian) || "(tanpa nama)"}</td>
+                            <td class="num">${formatMoney(sum.moneyTarget)}</td>
+                            ${blockMonthCells(sum, index, anggaran)}
+                            <td class="num" data-block-total="${index}">${anggaran ? formatMoney(sumMoney(sum)) : formatQty(sumVolume(sum))}</td>
+                            <td class="num ${bad ? "bad" : ""}" data-block-diff="${index}">${anggaran ? formatMoney(moneyDiff) : formatQty(volDiff)}</td>
+                            ${actCell(index)}
+                        </tr>`;
+                    }
+
+                    const price = Number(row.harga) || 0;
+                    const volTotal = rowTotal(row);
+                    const volDiff = roundQty(volTotal - (Number(row.volume) || 0));
+                    const bad = !sameQty(volTotal, row.volume);
+                    const totalText = anggaran ? formatMoney(Math.round(volTotal * price)) : formatQty(volTotal);
+                    const diffText = anggaran ? formatMoney(Math.round(volDiff * price)) : formatQty(volDiff);
+                    const monthCells = anggaran
+                        ? row.months.map((_, month) => {
+                            const money = Math.round(roundQty(row.months[month]) * price);
+                            return `<td class="num">${money ? formatMoney(money) : ""}</td>`;
+                        }).join("")
+                        : row.months.map((_, month) => `<td>
+                            <input class="month-input" type="text" inputmode="decimal" data-row-index="${index}" data-month="${month}"
+                                value="${roundQty(row.months[month]) ? formatQty(row.months[month]) : ""}" placeholder="0">
+                        </td>`).join("");
+
+                    return `
+                    <tr class="item-row ${bad ? "unbalanced" : ""}" data-row="${index}">
+                        <td class="desc" title="${escapeHtml(row.uraian)}">${escapeHtml(row.uraian)}</td>
+                        <td class="num">${row.volume ? formatQty(row.volume) : ""}</td>
+                        <td class="num" style="text-align:center">${escapeHtml(row.satuan)}</td>
+                        <td class="num">${price ? formatMoney(price) : ""}</td>
+                        <td class="num">${formatMoney(row.jumlah)}</td>
+                        ${monthCells}
+                        <td class="num" data-row-total="${index}">${totalText}</td>
+                        <td class="num ${bad ? "bad" : ""}" data-row-diff="${index}">${diffText}</td>
+                        ${actCell(index)}
+                    </tr>`;
+                }).join("");
+
+                renderFoot(foot);
+            }
+
+            function renderFoot(foot) {
+                const anggaran = isAnggaran();
+                const sum = grandSums(state.draft);
+                const volDiff = roundQty(sumVolume(sum) - sum.volTarget);
+                const moneyDiff = sumMoney(sum) - sum.moneyTarget;
+                const monthCells = (anggaran ? sum.moneyMonths : sum.volMonths)
+                    .map((value) => `<td class="num">${value ? (anggaran ? formatMoney(value) : formatQty(value)) : ""}</td>`)
+                    .join("");
+                foot.innerHTML = `
+                    <tr>
+                        <td class="desc" colspan="4">TOTAL</td>
+                        <td class="num">${formatMoney(sum.moneyTarget)}</td>
+                        ${monthCells}
+                        <td class="num">${anggaran ? formatMoney(sumMoney(sum)) : formatQty(sumVolume(sum))}</td>
+                        <td class="num">${anggaran ? formatMoney(moneyDiff) : formatQty(volDiff)}</td>
+                        <td class="act"></td>
+                    </tr>`;
+            }
+
+            /* Perbarui total baris, subtotal blok, total keseluruhan dan kartu kode rekening tanpa render ulang. */
+            function refreshTotals() {
+                const anggaran = isAnggaran();
+                const sums = blockSums(state.draft);
+
+                state.draft.forEach((row, index) => {
+                    if (row.tipe === "item") {
+                        const price = Number(row.harga) || 0;
+                        const volTotal = rowTotal(row);
+                        const volDiff = roundQty(volTotal - (Number(row.volume) || 0));
+                        const bad = !sameQty(volTotal, row.volume);
+
+                        const totalCell = document.querySelector(`[data-row-total="${index}"]`);
+                        if (totalCell) totalCell.textContent = anggaran ? formatMoney(Math.round(volTotal * price)) : formatQty(volTotal);
+
+                        const diffCell = document.querySelector(`[data-row-diff="${index}"]`);
+                        if (diffCell) {
+                            diffCell.textContent = anggaran ? formatMoney(Math.round(volDiff * price)) : formatQty(volDiff);
+                            diffCell.classList.toggle("bad", bad);
+                            const tr = diffCell.closest("tr");
+                            if (tr) tr.classList.toggle("unbalanced", bad);
+                        }
+                        return;
+                    }
+
+                    const sum = sums.get(index) || blankSum();
+                    const volDiff = roundQty(sumVolume(sum) - sum.volTarget);
+                    const moneyDiff = sumMoney(sum) - sum.moneyTarget;
+                    const bad = anggaran ? moneyDiff !== 0 : volDiff !== 0;
+                    const source = anggaran ? sum.moneyMonths : sum.volMonths;
+                    source.forEach((value, month) => {
+                        const cell = document.querySelector(`[data-block-month="${index}-${month}"]`);
+                        if (cell) cell.textContent = value ? (anggaran ? formatMoney(value) : formatQty(value)) : "";
+                    });
+                    const blockTotal = document.querySelector(`[data-block-total="${index}"]`);
+                    if (blockTotal) blockTotal.textContent = anggaran ? formatMoney(sumMoney(sum)) : formatQty(sumVolume(sum));
+                    const blockDiff = document.querySelector(`[data-block-diff="${index}"]`);
+                    if (blockDiff) {
+                        blockDiff.textContent = anggaran ? formatMoney(moneyDiff) : formatQty(volDiff);
+                        blockDiff.classList.toggle("bad", bad);
+                    }
+                });
+
+                renderFoot(byId("rko-foot"));
+                updateActiveCard();
+            }
+
+            function updateActiveCard() {
+                const rekening = currentRekening();
+                if (!rekening) return;
+                const card = document.querySelector(`.rek-card[data-rekening-id="${rekening.id}"]`);
+                if (!card) return;
+
+                let rab = 0;
+                let rko = 0;
+                state.draft.forEach((row) => {
+                    if (row.tipe !== "item") return;
+                    rab += row.jumlah;
+                    /* Kartu menampilkan nilai rupiah: sebaran volume x harga satuan. */
+                    rko += monthsMoney(row.months, row.harga);
+                });
+                const belum = rab - rko;
+                const persen = rab > 0 ? (rko / rab) * 100 : 0;
+
+                const values = card.querySelectorAll(".rek-metric strong");
+                if (values[2]) values[2].textContent = formatMoney(rko);
+
+                const status = card.querySelector(".rek-status");
+                if (status) {
+                    let kelas = "none";
+                    let teks = "BELUM ADA RAB";
+                    if (rab > 0) {
+                        kelas = belum === 0 ? "" : "bad";
+                        teks = belum === 0 ? "SESUAI" : "TIDAK SESUAI";
+                    }
+                    status.className = `rek-status ${kelas}`;
+                    status.textContent = teks;
+                }
+
+                const progress = card.querySelector(".rek-progress");
+                if (progress) {
+                    progress.className = `rek-progress ${belum === 0 && rab > 0 ? "ok" : (belum < 0 ? "bad" : "")}`;
+                    const bar = progress.querySelector(".bar span");
+                    if (bar) bar.style.width = `${Math.max(0, Math.min(100, persen))}%`;
+                    const txt = progress.querySelector(".txt");
+                    if (txt) txt.textContent = labelBelum(belum, rab);
+                }
+            }
+
+            /* ---------- Aksi isi bulan ---------- */
+            /* Isi bulan bagi rata 12 bulan untuk sekumpulan baris rincian belanja. */
+            function evenRows(indices) {
+                let changed = 0;
+                indices.forEach((index) => {
+                    const row = state.draft[index];
+                    if (!row || row.tipe !== "item" || row.volume <= 0) return;
+                    row.months = splitEven(row.volume);
+                    changed += 1;
+                });
+                return changed;
+            }
+
+            /* Kosongkan bulan untuk sekumpulan baris rincian belanja. */
+            function clearRows(indices) {
+                indices.forEach((index) => {
+                    const row = state.draft[index];
+                    if (row && row.tipe === "item") row.months = new Array(12).fill(0);
+                });
+            }
+
+            /* Indeks rincian belanja di dalam satu kelompok (Header / Sub Header). */
+            function blockItemIndices(index) {
+                const rows = state.draft;
+                const start = rows[index];
+                if (!start || start.tipe === "item") return [index];
+                const indices = [];
+                for (let i = index + 1; i < rows.length; i += 1) {
+                    const row = rows[i];
+                    if (row.tipe === "header") break;
+                    if (start.tipe === "subheader" && row.tipe === "subheader") break;
+                    if (row.tipe === "item") indices.push(i);
+                }
+                return indices;
+            }
+
+            /* Aksi per baris (ikon): bagi rata / kosongkan untuk satu rincian atau satu kelompok. */
+            function onRkoActClick(event) {
+                const button = event.target.closest("button.rko-act[data-act]");
+                if (!button) return;
+                const index = Number(button.dataset.row);
+                const row = state.draft[index];
+                if (!row) return;
+                const scope = blockItemIndices(index);
+                if (!scope.length) {
+                    notify("Tidak ada rincian belanja pada kelompok ini.", true);
+                    return;
+                }
+
+                if (button.dataset.act === "even") {
+                    const changed = evenRows(scope);
+                    if (!changed) {
+                        notify("Tidak ada rincian belanja yang bisa dibagi rata.", true);
+                        return;
+                    }
+                    state.dirty = true;
+                    renderRkoTable();
+                    notify(`${changed} rincian dibagi rata ke 12 bulan.`);
+                    return;
+                }
+
+                if (button.dataset.act === "clear") {
+                    clearRows(scope);
+                    state.dirty = true;
+                    renderRkoTable();
+                    notify("Volume bulan dikosongkan.");
+                }
+            }
+
+            function applyEvenToAllRekenings() {
+                const subItem = currentSubItem();
+                if (!subItem) return;
+                const rekenings = (subItem.children || []).filter((child) => child.type === "rekening" && (child.rab || []).length);
+                if (!rekenings.length) {
+                    notify("Belum ada kode rekening dengan rincian belanja.", true);
+                    return;
+                }
+                if (!window.confirm("Bagi rata 12 bulan untuk SEMUA kode rekening pada Sub-Kegiatan ini? Pembagian yang sudah ada akan ditimpa.")) return;
+
+                rekenings.forEach((rekening) => {
+                    const rows = (rekening.rab || []).map(normalizeRabRow);
+                    const keys = buildRowKeys(rows);
+                    const bucket = { ...(state.rko[rekening.kode] || {}) };
+                    rows.forEach((row, index) => {
+                        if (row.tipe !== "item") return;
+                        const amount = parseDecimal(row.volume);
+                        if (amount > 0) bucket[keys[index]] = splitEven(amount);
+                        else delete bucket[keys[index]];
+                    });
+                    if (Object.keys(bucket).length) state.rko[rekening.kode] = bucket;
+                    else delete state.rko[rekening.kode];
+                });
+
+                if (!saveRkoStore()) return;
+
+                const rekening = currentRekening();
+                state.draft = rekening ? buildDraft(rekening) : [];
+                state.dirty = false;
+                renderRko();
+                render();
+                notify(`${rekenings.length} kode rekening dibagi rata dan tersimpan.`);
+            }
+
+            function saveRko() {
+                const rekening = currentRekening();
+                if (!rekening) {
+                    notify("Pilih Kode Rekening terlebih dahulu.", true);
+                    return;
+                }
+
+                const unbalanced = state.draft.find((row) => row.tipe === "item" && !sameQty(rowTotal(row), row.volume));
+                if (unbalanced) {
+                    notify(`Total volume bulan "${unbalanced.uraian}" (${formatQty(rowTotal(unbalanced))}) belum sama dengan Volume rincian (${formatQty(unbalanced.volume)}).`, true);
+                    const index = state.draft.indexOf(unbalanced);
+                    const input = document.querySelector(`[data-row-index="${index}"]`);
+                    if (input) {
+                        input.scrollIntoView({ block: "center", behavior: "smooth" });
+                        input.focus();
+                    }
+                    return;
+                }
+
+                const bucket = { ...(state.rko[rekening.kode] || {}) };
+                state.draft.forEach((row) => {
+                    if (row.tipe !== "item") return;
+                    if (rowTotal(row) > 0) bucket[row.key] = row.months.slice();
+                    else delete bucket[row.key];
+                });
+
+                if (Object.keys(bucket).length) state.rko[rekening.kode] = bucket;
+                else delete state.rko[rekening.kode];
+
+                if (!saveRkoStore()) return;
+
+                state.dirty = false;
+                renderRekoAfterSave();
+                notify("RKO kode rekening ini berhasil disimpan.");
+            }
+
+            function renderRekoAfterSave() {
+                renderRekeningList((currentSubItem() || {}).children || []);
+                renderRkoTable();
+                render();
+            }
+
+            /* ---------- Cetak Excel berformula (SheetJS) ---------- */
+            const XL_MONEY = "#,##0";
+            const XL_PCT = "0.00%";
+
+            /* Susun worksheet dari matriks nilai + sel berformula + format kolom uang. */
+            function buildSheet(aoa, formulas, moneyCols) {
+                const sheet = XLSX.utils.aoa_to_sheet(aoa);
+                (moneyCols || []).forEach((c) => {
+                    for (let r = 1; r < aoa.length; r += 1) {
+                        const cell = sheet[XLSX.utils.encode_cell({ r, c })];
+                        if (cell && cell.t === "n") cell.z = XL_MONEY;
+                    }
+                });
+                (formulas || []).forEach((item) => {
+                    sheet[XLSX.utils.encode_cell({ r: item.r, c: item.c })] = { t: "n", v: item.v || 0, f: item.f, z: item.z || XL_MONEY };
+                });
+                return sheet;
+            }
+
+            function collectRekenings(items, out = []) {
+                items.forEach((item) => {
+                    if (item.type === "rekening") out.push(item);
+                    if (item.children && item.children.length) collectRekenings(item.children, out);
+                });
+                return out;
+            }
+
+            function downloadWorkbook(sheets, filename) {
+                const wb = XLSX.utils.book_new();
+                sheets.forEach((entry) => XLSX.utils.book_append_sheet(wb, entry.sheet, entry.name));
+                /* Paksa Excel menghitung ulang seluruh formula saat file dibuka. */
+                wb.Workbook = { CalcPr: { fullCalcOnLoad: true } };
+                XLSX.writeFile(wb, filename);
+            }
+
+            const fileSlug = (text) => String(text || "").trim().replace(/\s+/g, "-");
+
+            /* Sheet 1: struktur + kolom % RAB & % RKO yang berformula. */
+            function buildStrukturSheet(view, modeLabel) {
+                const aoa = [["Kode", "Program dan Kegiatan", modeLabel, "RAB Terinput", "RKO Terinput", "Belum Terinput", "% RAB", "% RKO"]];
+                const formulas = [];
+                const level0 = [];
+
+                const walk = (items, depth) => {
+                    items.forEach((item) => {
+                        const pagu = totals(item).pagu;
+                        const rabTotals = totalsRko(item);
+                        const rab = rabTotals.rab;
+                        const rko = rabTotals.rko;
+                        const belum = rab - rko;
+                        const rowIndex = aoa.length;
+                        const excelRow = rowIndex + 1;
+                        aoa.push([item.kode || "", `${"    ".repeat(depth)}${item.uraian || ""}`, pagu, rab, rko, belum,
+                            pagu > 0 ? rab / pagu : 0, pagu > 0 ? rko / pagu : 0]);
+                        formulas.push({ r: rowIndex, c: 5, f: `D${excelRow}-E${excelRow}`, v: belum });
+                        formulas.push({ r: rowIndex, c: 6, f: `IF(C${excelRow}=0,0,D${excelRow}/C${excelRow})`, v: pagu > 0 ? rab / pagu : 0, z: XL_PCT });
+                        formulas.push({ r: rowIndex, c: 7, f: `IF(C${excelRow}=0,0,E${excelRow}/C${excelRow})`, v: pagu > 0 ? rko / pagu : 0, z: XL_PCT });
+                        if (depth === 0) level0.push(excelRow);
+                        if (item.children && item.children.length) walk(item.children, depth + 1);
+                    });
+                };
+                walk(view, 0);
+
+                const rowIndex = aoa.length;
+                const excelRow = rowIndex + 1;
+                const sum = (col) => level0.length ? `SUM(${level0.map((row) => `${col}${row}`).join(",")})` : "0";
+                aoa.push(["TOTAL", "PAGU ANGGARAN", 0, 0, 0, 0, 0, 0]);
+                formulas.push({ r: rowIndex, c: 2, f: sum("C") });
+                formulas.push({ r: rowIndex, c: 3, f: sum("D") });
+                formulas.push({ r: rowIndex, c: 4, f: sum("E") });
+                formulas.push({ r: rowIndex, c: 5, f: `D${excelRow}-E${excelRow}` });
+                formulas.push({ r: rowIndex, c: 6, f: `IF(C${excelRow}=0,0,D${excelRow}/C${excelRow})`, z: XL_PCT });
+                formulas.push({ r: rowIndex, c: 7, f: `IF(C${excelRow}=0,0,E${excelRow}/C${excelRow})`, z: XL_PCT });
+
+                const sheet = buildSheet(aoa, formulas, [2, 3, 4, 5]);
+                sheet["!cols"] = [{ wch: 18 }, { wch: 52 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 10 }, { wch: 10 }];
+                return sheet;
+            }
+
+            /* Sheet 2: rincian RKO tiap kode rekening (Jumlah = Vol x Harga, Nilai RKO = Harga x Total Volume). */
+            function buildRincianSheet(view) {
+                const head = ["Kode Rekening", "Uraian", "Vol", "Sat", "Harga", "Jumlah (Rp)", ...MONTH_LABELS, "Total Volume", "Nilai RKO (Rp)"];
+                const aoa = [head];
+                const formulas = [];
+                const subtotalRows = [];
+                const rekenings = collectRekenings(view);
+
+                rekenings.forEach((rekening) => {
+                    const rows = buildDraft(rekening);
+                    const itemRows = [];
+                    const rekeningStart = aoa.length + 1;
+
+                    rows.forEach((row) => {
+                        const rowIndex = aoa.length;
+                        const excelRow = rowIndex + 1;
+                        const isItem = row.tipe === "item";
+                        const totalVolume = row.months.reduce((sum, value) => sum + (Number(value) || 0), 0);
+                        const nilaiRko = isItem ? row.harga * totalVolume : 0;
+                        aoa.push([
+                            rekening.kode || "",
+                            `${row.tipe === "item" ? "    " : ""}${row.uraian || "(tanpa uraian)"}`,
+                            isItem ? row.volume : "",
+                            row.satuan || "",
+                            isItem ? row.harga : "",
+                            isItem ? row.jumlah : "",
+                            ...(isItem ? row.months : new Array(12).fill("")),
+                            isItem ? totalVolume : "",
+                            nilaiRko
+                        ]);
+                        if (isItem) {
+                            formulas.push({ r: rowIndex, c: 5, f: `C${excelRow}*E${excelRow}`, v: row.jumlah });
+                            formulas.push({ r: rowIndex, c: 18, f: `SUM(G${excelRow}:R${excelRow})`, v: totalVolume });
+                            formulas.push({ r: rowIndex, c: 19, f: `E${excelRow}*S${excelRow}`, v: nilaiRko });
+                            itemRows.push(excelRow);
+                        }
+                    });
+
+                    if (itemRows.length) {
+                        const rowIndex = aoa.length;
+                        const sum = (col) => `SUM(${itemRows.map((row) => `${col}${row}`).join(",")})`;
+                        aoa.push([rekening.kode || "", `Subtotal ${rekening.uraian || ""}`.trim(), "", "", "", 0, ...new Array(12).fill(""), 0, 0]);
+                        formulas.push({ r: rowIndex, c: 5, f: sum("F") });
+                        formulas.push({ r: rowIndex, c: 18, f: sum("S") });
+                        formulas.push({ r: rowIndex, c: 19, f: sum("T") });
+                        subtotalRows.push(rowIndex + 1);
+                    }
+
+                    /* Baris pemisah antar kode rekening agar mudah dibaca. */
+                    if (aoa.length > rekeningStart) aoa.push([]);
+                });
+
+                const rowIndex = aoa.length;
+                const sum = (col) => subtotalRows.length ? `SUM(${subtotalRows.map((row) => `${col}${row}`).join(",")})` : "0";
+                aoa.push(["TOTAL", "SELURUH KODE REKENING", "", "", "", 0, ...new Array(12).fill(""), 0, 0]);
+                formulas.push({ r: rowIndex, c: 5, f: sum("F") });
+                formulas.push({ r: rowIndex, c: 18, f: sum("S") });
+                formulas.push({ r: rowIndex, c: 19, f: sum("T") });
+
+                const sheet = buildSheet(aoa, formulas, [4, 5, 19]);
+                sheet["!cols"] = [{ wch: 18 }, { wch: 40 }, { wch: 9 }, { wch: 8 }, { wch: 14 }, { wch: 16 },
+                    ...new Array(12).fill({ wch: 9 }), { wch: 13 }, { wch: 16 }];
+                return sheet;
+            }
+
+            function exportExcel() {
+                if (!window.XLSX) {
+                    notify("Pustaka Excel belum termuat. Periksa koneksi internet.", true);
+                    return;
+                }
+                const view = filterTree(state.data);
+                if (!view.length) {
+                    notify("Belum ada data untuk dicetak.", true);
+                    return;
+                }
+                const modeLabel = PAGU_MODE_LABELS[state.paguMode] || PAGU_MODE_LABELS.perubahan;
+                const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+                downloadWorkbook([
+                    { name: "Struktur RKO", sheet: buildStrukturSheet(view, modeLabel) },
+                    { name: "Rincian RKO", sheet: buildRincianSheet(view) }
+                ], `E-RKO_${fileSlug(modeLabel)}_${stamp}.xlsx`);
+                notify("Excel berformula berhasil diunduh.");
+            }
+
+            /* ---------- Event ---------- */
+            function onMainBodyClick(event) {
+                const button = event.target.closest("button[data-action]");
+                if (!button) return;
+                const id = button.dataset.id;
+                if (button.dataset.action === "toggle") {
+                    state.expanded[id] = !state.expanded[id];
+                    render();
+                    return;
+                }
+                if (button.dataset.action === "rko") {
+                    if (formLocked) {
+                        notify("Data E-RKO sedang terkunci. Buka kunci melalui Setting Akses.", true);
+                        return;
+                    }
+                    const subItem = findItem(state.data, id);
+                    if (subItem) openRko(subItem);
+                }
+            }
+
+            function onMainBodyDblClick(event) {
+                if (event.target.closest("button")) return;
+                const row = event.target.closest("tr[data-id]");
+                if (!row) return;
+                const item = findItem(state.data, row.dataset.id);
+                if (!item || item.type === "sub_kegiatan") return;
+                state.expanded[item.id] = !state.expanded[item.id];
+                render();
+            }
+
+            function onRekeningListClick(event) {
+                const card = event.target.closest(".rek-card");
+                if (!card) return;
+                selectRekening(card.dataset.rekeningId);
+            }
+
+            function onMonthInput(event) {
+                const input = event.target.closest(".month-input");
+                if (!input) return;
+                const index = Number(input.dataset.rowIndex);
+                const month = Number(input.dataset.month);
+                const row = state.draft[index];
+                if (!row) return;
+
+                row.months[month] = parseDecimal(input.value, true);
+                state.dirty = true;
+                refreshTotals();
+            }
+
+            function onMonthBlur(event) {
+                const input = event.target.closest(".month-input");
+                if (!input) return;
+                const index = Number(input.dataset.rowIndex);
+                const month = Number(input.dataset.month);
+                const row = state.draft[index];
+                if (!row) return;
+                input.value = row.months[month] ? formatMoney(row.months[month]) : "";
+            }
+
+            /* Tempel (Ctrl+V) blok volume bulanan dari Excel: kolom = bulan, baris = rincian. */
+            function onMonthPaste(event) {
+                const input = event.target.closest(".month-input");
+                if (!input) return;
+
+                const pasted = event.clipboardData && event.clipboardData.getData("text/plain");
+                if (!pasted || (!pasted.includes("\t") && !pasted.includes("\n"))) return;
+
+                const startRow = Number(input.dataset.rowIndex);
+                const startMonth = Number(input.dataset.month);
+                if (!Number.isInteger(startRow) || !Number.isInteger(startMonth)) return;
+
+                const lines = pasted.replace(/\r/g, "").split("\n");
+                if (lines.length > 1 && lines[lines.length - 1].trim() === "") lines.pop();
+                if (!lines.length) return;
+
+                event.preventDefault();
+
+                let cursor = Math.max(0, startRow);
+                let filled = 0;
+                for (const line of lines) {
+                    /* Baris Header / Sub Header tidak memiliki bulan: lewati. */
+                    while (cursor < state.draft.length && state.draft[cursor].tipe !== "item") cursor += 1;
+                    if (cursor >= state.draft.length) break;
+
+                    const row = state.draft[cursor];
+                    line.split("\t").forEach((cell, offset) => {
+                        const month = startMonth + offset;
+                        if (month > 11) return;
+                        row.months[month] = roundQty(parseDecimal(cell));
+                    });
+                    cursor += 1;
+                    filled += 1;
+                }
+
+                if (!filled) return;
+                state.dirty = true;
+                renderRkoTable();
+                refreshTotals();
+                notify(`${filled} baris volume RKO ditempel dari Excel.`);
+            }
+
+            function applyPaguMode(mode) {
+                if (!VALID_PAGU_MODES.includes(mode) || mode === state.paguMode) return;
+                state.paguMode = mode;
+                render();
+                if (byId("rko-overlay").classList.contains("open")) {
+                    state.draft = currentRekening() ? buildDraft(currentRekening()) : state.draft;
+                    renderRko();
+                }
+            }
+
+            /* ---------- Inisialisasi ---------- */
+            byId("main-body").addEventListener("click", onMainBodyClick);
+            byId("main-body").addEventListener("dblclick", onMainBodyDblClick);
+            byId("rekening-list").addEventListener("click", onRekeningListClick);
+            byId("rko-body").addEventListener("input", onMonthInput);
+            byId("rko-body").addEventListener("click", onRkoActClick);
+            byId("rko-body").addEventListener("blur", onMonthBlur, true);
+            byId("rko-body").addEventListener("paste", onMonthPaste);
+
+            document.addEventListener("click", (event) => {
+                const closer = event.target.closest("[data-close]");
+                if (!closer) return;
+                byId(closer.dataset.close).classList.remove("open");
+            });
+
+            document.addEventListener("keydown", (event) => {
+                if (event.key !== "Escape") return;
+                document.querySelectorAll(".overlay.open").forEach((overlay) => overlay.classList.remove("open"));
+            });
+
+            byId("search").addEventListener("input", (event) => {
+                state.search = event.target.value;
+                render();
+            });
+            byId("hier-program").addEventListener("change", () => handleHierarchyChange("program"));
+            byId("hier-kegiatan").addEventListener("change", () => handleHierarchyChange("kegiatan"));
+            byId("hier-subkeg").addEventListener("change", () => handleHierarchyChange("sub_kegiatan"));
+            byId("hier-rekening").addEventListener("change", () => handleHierarchyChange("rekening"));
+            byId("hier-reset").addEventListener("click", () => {
+                state.filterHierarchy = { program: "all", kegiatan: "all", sub_kegiatan: "all", rekening: "all" };
+                render();
+            });
+            byId("detail-toggle").addEventListener("click", () => {
+                setAllExpanded(state.data, !hasExpandedRows());
+                render();
+            });
+            byId("reload-button").addEventListener("click", () => loadStructure());
+            byId("excel-button").addEventListener("click", exportExcel);
+            byId("rko-even-all").addEventListener("click", applyEvenToAllRekenings);
+            byId("rko-save").addEventListener("click", saveRko);
+            byId("rko-view-volume").addEventListener("click", () => setViewMode("volume"));
+            byId("rko-view-anggaran").addEventListener("click", () => setViewMode("anggaran"));
+
+            window.addEventListener("message", (event) => {
+                const data = event.data;
+                if (!data || data.type !== PAGU_MODE_MESSAGE || data.appId !== APBD_APP_ID) return;
+                applyPaguMode(data.viewMode);
+            });
+
+            window.addEventListener("storage", (event) => {
+                if (event.key === "sipandu_form_lock_state") {
+                    applyLockState();
+                    return;
+                }
+                if (event.key !== `${APBD_APP_ID}_viewMode`) return;
+                applyPaguMode(readStoredPaguMode());
+            });
+
+            if (window.parent && window.parent !== window) {
+                try {
+                    window.parent.postMessage({ type: "sipandu-pagu-mode-request", appId: APBD_APP_ID }, "*");
+                } catch (error) { }
+            }
+
+            applyLockState();
+            loadStructure({ silent: true });
+        })();
+    </script>
+</body>
+</html>

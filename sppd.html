@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 
 <head>
@@ -78,6 +78,18 @@
         .custom-shadow {
             box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.08);
         }
+
+        /* WATERMARK - SAMA PERSIS DENGAN cetak_kartu.html (TERBUKTI WORK!) */
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            opacity: 0.15;
+            width: 260px;
+            pointer-events: none;
+            z-index: 0;
+        }
     </style>
 </head>
 
@@ -85,6 +97,7 @@
     <div id="root"></div>
 
     <!-- Scripts -->
+    <script src="images.js"></script>
     <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.development.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.development.js"></script>
     <script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
@@ -120,13 +133,36 @@
         const Plus = (p) => <Icon {...p} path={<><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>} />;
         const History = (p) => <Icon {...p} path={<><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></>} />;
         const Settings = (p) => <Icon {...p} path={<><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></>} />;
+        const Copy = (p) => <Icon {...p} path={<><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>} />;
         const Edit2 = (p) => <Icon {...p} path={<path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />} />;
         const Lock = (p) => <Icon {...p} path={<><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></>} />;
         const X = (p) => <Icon {...p} path={<path d="M18 6 6 18M6 6l12 12" />} />;
+        const Search = (p) => <Icon {...p} path={<><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></>} />;
 
         // --- UTILS ---
         const formatNumber = (num) => new Intl.NumberFormat('id-ID').format(num || 0);
         const parseCurrency = (str) => parseInt(str.toString().replace(/\D/g, '')) || 0;
+
+        const SSK_GROUPS = [
+            { group: 'TATA USAHA (TU)', options: ['TU - Rapat Koordinasi dan Konsultasi SKPD'] },
+            { group: 'RESOS PPSDI', options: ['Resos PPSDI - Penelusuran Keluarga', 'Resos PPSDI - Reunifikasi Keluarga', 'Resos PPSDI - Pembuatan Dok. Keluarga', 'Resos PPSDI - Koordinasi dan Sinkronisasi'] },
+            { group: 'RESOS RPSA', options: ['Resos RPSA - Penelusuran Keluarga', 'Resos RPSA - Reunifikasi Keluarga', 'Resos RPSA - Pembuatan Dok. Keluarga', 'Resos RPSA - Koordinasi dan Sinkronisasi', 'Resos RPSA - Penasuhan Keluarga Pengganti'] },
+            { group: 'RESOS RPSLU', options: ['Resos RPSLU - Penelusuran Keluarga', 'Resos RPSLU - Reunifikasi Keluarga', 'Resos RPSLU - Pembuatan Dok. Keluarga', 'Resos RPSLU - Koordinasi dan Sinkronisasi'] },
+            { group: 'RESOS RPS PPKS', options: ['Resos RPS PPKS - Pemulangan ke Daerah Asal', 'Resos RPS PPKS - Koordinasi dan Sinkronisasi', 'Resos RPS PPKS - Pembuatan Dok. Keluarga'] }
+        ];
+
+        const renderSskOptions = (emptyLabel = 'Pilih Kategori...', includeEmpty = true) => (
+            <>
+                {includeEmpty && <option value="">{emptyLabel}</option>}
+                {SSK_GROUPS.map(group => (
+                    <optgroup key={group.group} label={group.group}>
+                        {group.options.map(option => (
+                            <option key={option} value={option}>{option}</option>
+                        ))}
+                    </optgroup>
+                ))}
+            </>
+        );
 
         function App() {
             const [data, setData] = useState([]);
@@ -148,10 +184,88 @@
             const [pinModal, setPinModal] = useState({ show: false, type: '', extra: null });
             const [pinInput, setPinInput] = useState('');
             const [filters, setFilters] = useState({ ssk: '', date: '', startMonth: '', endMonth: '' });
-            const [suggestions, setSuggestions] = useState({ show: false, index: -1, list: [] });
+            // DROPDOWN PEGAWAI: fokus ke input mana dan daftar yang tampil
+            const [penerimaDD, setPenerimaDD] = useState({ idx: -1, list: [] });
             const [editingId, setEditingId] = useState(null);
-            const [activeTab, setActiveTab] = useState('input');
+            const [downloadReady, setDownloadReady] = useState(null);
+            const [rowsPerPage, setRowsPerPage] = useState('10');
+            const [activeTab, setActiveTab] = useState('riwayat');
+            const [logoSrc, setLogoSrc] = useState('logo-ppsdri-raharjo.png');
+            const [logoImg, setLogoImg] = useState(null);
             const reportRef = useRef();
+
+            // --- DRAW LOGO KECIL DI HEADER ATAS SAJA (1 LOGO SAJA) ---
+            // User request: HAPUS LOGO BESAR (watermark tengah), cukup 1 logo KECIL di HEADER.
+            const drawWatermarkOnCanvas = (canvas) => new Promise((resolve) => {
+                if (!canvas) { resolve(); return; }
+                try {
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) { resolve(); return; }
+                    const cw = canvas.width;
+
+                    const draw = (img) => {
+                        if (!img || !img.naturalWidth) { resolve(); return; }
+
+                        // ====== HANYA 1 LOGO KECIL: DI HEADER ATAS (KIRI / TENGAH JUDUL) ======
+                        ctx.save();
+                        const logoSize = Math.min(cw * 0.16, 70); // kecil, ukuran tetap wajar
+                        const lx = (cw - logoSize) / 2; // TENGAH
+                        const ly = cw * 0.03; // posisi atas (padding top kecil)
+
+                        // Lingkaran PUTIH TIPIS dibelakang (agar kontras jelas)
+                        ctx.globalAlpha = 1;
+                        ctx.fillStyle = '#ffffff';
+                        ctx.beginPath();
+                        ctx.arc(lx + logoSize / 2, ly + logoSize / 2, logoSize * 0.60, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Logo opacity 1 = TERLIHAT JELAS (bukan watermark!)
+                        ctx.globalAlpha = 1;
+                        ctx.drawImage(img, lx, ly, logoSize, logoSize);
+
+                        // Border lingkaran tipis (rapi)
+                        ctx.globalAlpha = 0.30;
+                        ctx.strokeStyle = '#0f172a';
+                        ctx.lineWidth = Math.max(1.5, cw * 0.0025);
+                        ctx.beginPath();
+                        ctx.arc(lx + logoSize / 2, ly + logoSize / 2, logoSize * 0.60, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.restore();
+
+                        resolve();
+                    };
+
+                    // PRIORITAS 1: state logoImg (cached, preloaded)
+                    if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+                        draw(logoImg);
+                        return;
+                    }
+                    // PRIORITAS 2: logoSrc (base64)
+                    if (logoSrc && typeof logoSrc === 'string' && logoSrc.length > 30) {
+                        const im = new Image();
+                        im.crossOrigin = 'anonymous';
+                        im.onload = () => draw(im);
+                        im.onerror = () => {
+                            const im2 = new Image();
+                            im2.crossOrigin = 'anonymous';
+                            im2.onload = () => draw(im2);
+                            im2.onerror = () => resolve();
+                            im2.src = 'logo-ppsdri-raharjo.png';
+                        };
+                        im.src = logoSrc;
+                        return;
+                    }
+                    // PRIORITAS 3: fallback direct path
+                    const im3 = new Image();
+                    im3.crossOrigin = 'anonymous';
+                    im3.onload = () => draw(im3);
+                    im3.onerror = () => resolve();
+                    im3.src = 'logo-ppsdri-raharjo.png';
+                } catch (e) {
+                    console.warn('Draw logo header error:', e);
+                    resolve();
+                }
+            });
 
             const showNotif = (msg, type = 'success') => {
                 setNotif({ msg, type });
@@ -159,47 +273,211 @@
             };
 
             const fetchData = async () => {
-                const { data: res, error } = await supabaseClient.from(TABLE_NAME).select('*').order('created_at', { ascending: false });
-                if (!error) setData(res);
+                // 1. LOAD DATA SPPD
+                try {
+                    const { data: res, error } = await supabaseClient.from(TABLE_NAME).select('*').order('created_at', { ascending: false });
+                    if (error) console.error("❌ Load sppd_data ERROR:", error);
+                    else setData(res || []);
+                } catch (e) {
+                    console.error("❌ Exception load sppd_data:", e);
+                }
 
-                const { data: peg } = await supabaseClient.from(TABLE_PEGAWAI).select('nama, nip, jabatan, pangkat_golongan, no_hp');
-                if (peg) setPegawaiList(peg);
+                // 2. LOAD DATA PEGAWAI - SAMA PERSIS DENGAN pegawai.html (FIELD YANG BENAR!)
+                // SELECT * agar toleran jika nama kolom sedikit berbeda, lalu mapping dengan fallback lengkap
+                try {
+                    console.log("🔍 [DEBUG] Memulai fetch data_pegawai dari Supabase... SELECT *");
+                    const { data: peg, error } = await supabaseClient
+                        .from(TABLE_PEGAWAI)
+                        .select('id, nama, nip, nik, pangkat, jabatan, status_kepegawaian, pendidikan, unit_kerja, no_hp, order_index, is_locked')
+                        .order('order_index', { ascending: true, nullsFirst: false });
+
+                    if (error) {
+                        console.error("❌ SUPABASE ERROR load data_pegawai:", error.message, error);
+                        // Coba FALLBACK SELECT * jika field di atas ada yang tidak cocok
+                        try {
+                            console.log("🔁 [DEBUG] Fallback SELECT * from data_pegawai");
+                            const { data: peg2, error: err2 } = await supabaseClient.from(TABLE_PEGAWAI).select('*');
+                            if (err2) {
+                                showNotif("Gagal load data pegawai: " + err2.message.substring(0, 60), "error");
+                                setPegawaiList([]);
+                            } else {
+                                prosesHasilPegawai(peg2);
+                            }
+                        } catch (e2) {
+                            console.error("❌ Fallback juga gagal:", e2);
+                            showNotif("Gagal total load data pegawai", "error");
+                            setPegawaiList([]);
+                        }
+                    } else {
+                        prosesHasilPegawai(peg);
+                    }
+                } catch (e) {
+                    console.error("❌ Exception load data_pegawai:", e);
+                    showNotif("Exception load data pegawai!", "error");
+                    setPegawaiList([]);
+                }
 
                 setLoading(false);
             };
 
-            useEffect(() => { fetchData(); }, []);
+            // Fungsi terpisah untuk memproses hasil pegawai + mapping fallback 10 level
+            const prosesHasilPegawai = (raw) => {
+                console.log("✅ [DEBUG] Raw data_pegawai diterima. Jumlah row:", raw?.length ?? 0);
+                const pegClean = (raw || []).map((p, i) => {
+                    const nama = String(
+                        p.nama || p.Nama || p['nama_pegawai'] || p['Nama Pegawai'] || ''
+                    ).trim();
+                    const nip = String(
+                        p.nip || p.NIP || p['nip_pegawai'] || p['NIP Pegawai'] || p.nik || ''
+                    ).trim();
+                    const jabatan = String(
+                        p.jabatan || p.Jabatan || p['jabatan_pegawai'] || p.pangkat || p.status_kepegawaian || ''
+                    ).trim();
+                    const no_hp = String(
+                        p.no_hp || p['No HP'] || p.noHp || p.no_telp || p['No Telp'] || p.telepon || p.whatsapp || p.wa || ''
+                    ).trim();
+                    return {
+                        nama, nip, jabatan,
+                        pangkat_golongan: String(p.pangkat_golongan || p.pangkat || p.golongan || '').trim(),
+                        no_hp,
+                        _idx: i
+                    };
+                }).filter(p => p.nama); // hanya simpan yang ada nama nya (minimal field ini harus ada)
+
+                console.log("✅ [DEBUG] pegClean (FINAL siap pakai). Jumlah:", pegClean.length, pegClean);
+                if (pegClean.length > 0) {
+                    // ✅ BERARTI DATA BERHASIL - TIDAK PERLU TAMPILKAN ERROR NOTIF
+                    showNotif(`Berhasil memuat ${pegClean.length} data pegawai`, "success");
+                    setPegawaiList(pegClean);
+                } else {
+                    setPegawaiList([]);
+                }
+            };
+
+            useEffect(() => {
+                fetchData();
+                // Load logo SEBAGAI base64 + Image object (untuk canvas draw)
+                fetch('logo-ppsdri-raharjo.png')
+                    .then(res => res.blob())
+                    .then(blob => new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onerror = reject;
+                        reader.onloadend = () => resolve(reader.result);
+                        reader.readAsDataURL(blob);
+                    }))
+                    .then(base64 => {
+                        setLogoSrc(base64);
+                        // Buat Image object dan preload sampai siap (PENTING agar drawCanvas sync)
+                        const im = new Image();
+                        im.crossOrigin = 'anonymous';
+                        im.onload = () => setLogoImg(im);
+                        im.onerror = () => setLogoImg(im);
+                        im.src = base64;
+                    })
+                    .catch(err => {
+                        console.error("Logo load gagal, fallback:", err);
+                        // Fallback langsung dari path jika blob gagal
+                        const im = new Image();
+                        im.crossOrigin = 'anonymous';
+                        im.onload = () => { setLogoImg(im); try { setLogoSrc(im.src); } catch(e){} };
+                        im.src = 'logo-ppsdri-raharjo.png';
+                    });
+            }, []);
 
             const totalBayar = useMemo(() => form.sppd + form.bensin + form.tol + form.hotel, [form]);
 
+            // --- CARI PEGAWAI (CONTAINS MATCH - BEBERAPA KARAKTER LANGSUNG MUNCUL ---
+            const cariPegawai = (val) => {
+                const q = String(val || '').trim().toLowerCase();
+                let list = [];
+                if (!q) {
+                    list = pegawaiList.slice(0, 40);
+                } else {
+                    list = pegawaiList.filter(p => p.nama.toLowerCase().includes(q));
+                    list.sort((a, b) => {
+                        // Prioritaskan yang diawali query, kemudian posisi terkecil, terakhir abjad
+                        const aStart = a.nama.toLowerCase().startsWith(q) ? 0 : 1;
+                        const bStart = b.nama.toLowerCase().startsWith(q) ? 0 : 1;
+                        if (aStart !== bStart) return aStart - bStart;
+                        const aIdx = a.nama.toLowerCase().indexOf(q);
+                        const bIdx = b.nama.toLowerCase().indexOf(q);
+                        if (aIdx !== bIdx) return aIdx - bIdx;
+                        return a.nama.localeCompare(b.nama, 'id');
+                    });
+                }
+                return list.slice(0, 50);
+            };
+
+            // KETIK 1 KARAKTER: langsung filter (tanpa click search, tanpa threshold)
             const handlePenerimaChange = (idx, val) => {
                 const newPenerima = [...form.penerima];
                 newPenerima[idx] = val;
                 setForm({ ...form, penerima: newPenerima });
 
+                // KETIK 1 KARAKTER ATAU LEBIH: LANGSUNG TAMPIL DROPDOWN
+                const list = cariPegawai(val);
+                setPenerimaDD({ idx, list });
+
+                // jika exact match lengkap, langsung isi WA
                 if (val.length > 2) {
-                    const filtered = pegawaiList.filter(p => p.nama.toLowerCase().includes(val.toLowerCase()));
-                    setSuggestions({ show: true, index: idx, list: filtered });
-                } else {
-                    setSuggestions({ show: false, index: -1, list: [] });
+                    const exact = pegawaiList.find(p =>
+                        p.nama.toLowerCase() === String(val).trim().toLowerCase()
+                    );
+                    if (exact && exact.no_hp) {
+                        const cleanPhone = exact.no_hp.replace(/\D/g, '');
+                        if (cleanPhone.startsWith('62')) setWaPhone(cleanPhone.substring(2));
+                        else if (cleanPhone.startsWith('0')) setWaPhone(cleanPhone.substring(1));
+                        else setWaPhone(cleanPhone);
+                    }
                 }
             };
 
-            const selectSuggestion = (peg, idx) => {
+            // SAAT FOKUS: langsung tampil semua 40 nama pegawai teratas (tanpa ketik apapun)
+            const handlePenerimaFocus = (idx, val) => {
+                const list = cariPegawai(val);
+                setPenerimaDD({ idx, list });
+            };
+
+            // SAAT PILIH 1 BARIS DARI DROPDOWN
+            const pilihPegawaiDD = (peg, idx) => {
                 const newPenerima = [...form.penerima];
                 newPenerima[idx] = peg.nama;
                 setForm({ ...form, penerima: newPenerima });
-
-                // Ambil nomor telpon otomatis
+                setPenerimaDD({ idx: -1, list: [] }); // tutup dropdown setelah pilih
                 if (peg.no_hp) {
                     const cleanPhone = peg.no_hp.replace(/\D/g, '');
                     if (cleanPhone.startsWith('62')) setWaPhone(cleanPhone.substring(2));
                     else if (cleanPhone.startsWith('0')) setWaPhone(cleanPhone.substring(1));
                     else setWaPhone(cleanPhone);
                 }
-
-                setSuggestions({ show: false, index: -1, list: [] });
             };
+
+            // CLOSE DROPDOWN SAAT CLICK DI LUAR INPUT / DROPDOWN
+            useEffect(() => {
+                const handler = () => setPenerimaDD({ idx: -1, list: [] });
+                if (penerimaDD.idx < 0) return;
+                const t = setTimeout(() => {
+                    document.addEventListener('mousedown', handler);
+                }, 50);
+                return () => { clearTimeout(t); document.removeEventListener('mousedown', handler); };
+            }, [penerimaDD.idx]);
+
+            // ------------------------------------------------------------------
+            // ✅ PENTING: AUTO-REFRESH DROPDOWN KETIKA DATA PEGAWAI BARU ARRIVE!
+            // Skenario: User klik input sebelum load Supabase selesai → dropdown
+            // menampilkan "Data pegawai belum dimuat". Begitu data arrive,
+            // dropdown otomatis di-refresh tanpa user harus klik ulang input.
+            // ------------------------------------------------------------------
+            useEffect(() => {
+                console.log("[DEBUG] useEffect pegawaiList triggered. pegawaiList.length =", pegawaiList.length, " | penerimaDD.idx =", penerimaDD.idx);
+                if (penerimaDD.idx >= 0 && pegawaiList.length > 0) {
+                    const curVal = form.penerima[penerimaDD.idx] || '';
+                    const list = cariPegawai(curVal);
+                    console.log("[DEBUG] Auto refresh dropdown! val=" + JSON.stringify(curVal) + " | list.length =", list.length);
+                    setPenerimaDD(s => ({ ...s, list }));
+                }
+            }, [pegawaiList.length]);
+            // ------------------------------------------------------------------
 
             const addPenerima = () => setForm({ ...form, penerima: [...form.penerima, ''] });
             const removePenerima = (idx) => {
@@ -229,21 +507,51 @@
                     return showNotif("Gagal: " + res.error.message, "error");
                 }
 
-                if (!editingId) {
-                    showNotif("Menyimpan & Mengunduh Bukti...", "info");
-                    const canvas = await html2canvas(reportRef.current, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
-                    const link = document.createElement('a');
-                    link.download = `BP-${form.no_bp || 'SPPD'}-${form.tanggal_bp}.png`;
-                    link.href = canvas.toDataURL("image/png");
-                    link.click();
+                showNotif("Menyimpan & Mengunduh Bukti...", "info");
 
-                    const msg = `*LAPORAN OPERASIONAL PPS RAHARJO*\n---------------------------\nTanggal: ${form.tanggal_bp}\nSSK: ${form.ssk}\nPenerima: ${form.penerima.filter(p => p).join(', ')}\nTotal: Rp ${formatNumber(totalBayar)}\n\n_Bukti gambar telah diunduh, silakan lampirkan._`;
-                    window.open(`https://wa.me/62${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
-                    showNotif("Data Berhasil Disimpan!");
-                } else {
-                    showNotif("Data Berhasil Diperbarui!");
+                // ========== BUG FIX: DOWNLOAD HARUS SELESAI DULU SEBELUM PINDAH TAB ==========
+                // (karena sebelumnya DOM reportRef ada di dalam conditional render activeTab === 'input',
+                //  jadi saat pindah ke riwayat, DOM hilang dan html2canvas(undefined) error!)
+                // SEKARANG reportRef PINDAH ke LUAR conditional render (di atas max-w-1400),
+                // jadi tidak akan hilang meskipun user pindah tab.
+                // ==========================================================================
+                try {
+                    // 1. Tunggu 500ms: pastikan state `form` terupdate di DOM capture container
+                    await new Promise(r => setTimeout(r, 500));
+                    console.log("🔍 [DEBUG] handleSave: Mulai html2canvas. reportRef ada?", !!reportRef.current);
+                    if (!reportRef.current) throw new Error("reportRef.current kosong (DOM capture tidak ada)");
+
+                    // 2. Capture DOM ke canvas
+                    // allowTaint: FALSE karena logoSrc SUDAH BASE64 (tidak perlu, malah bahaya karena CORS)
+                    const canvas = await html2canvas(reportRef.current, {
+                        scale: 3,
+                        useCORS: true,
+                        allowTaint: false,
+                        backgroundColor: "#ffffff",
+                        logging: true, // sementara true untuk debug
+                        imageTimeout: 5000,
+                        ignoreElements: (el) => el.classList && el.classList.contains('hidden-capture')
+                    });
+                    console.log("✅ [DEBUG] html2canvas BERHASIL, canvas size:", canvas.width, "x", canvas.height);
+
+                    // 3. DRAW LOGO MANUAL di canvas (PASTI WORK meskipun img DOM tidak ke-capture)
+                    try { await drawWatermarkOnCanvas(canvas); } catch (e) { console.warn("drawLogo skip:", e); }
+
+                    // 4. Trigger download via href click
+                    const url = canvas.toDataURL("image/png");
+                    const link = document.createElement('a');
+                    link.download = `BP-${(form.no_bp || 'SPPD').replace(/[\\/:*?"<>|]/g, '_')}-${form.tanggal_bp}.png`;
+                    link.href = url;
+                    document.body.appendChild(link);
+                    link.click();
+                    setTimeout(() => document.body.removeChild(link), 100);
+                    showNotif(editingId ? "✅ Data Berhasil Diperbarui & Bukti Diunduh!" : "✅ Data Berhasil Disimpan & Bukti Diunduh!");
+                } catch (captureErr) {
+                    console.error("❌ GAGAL MENGUNDUH BUKTI (html2canvas error):", captureErr);
+                    showNotif("Data tersimpan, tetapi bukti gagal diunduh. " + (captureErr?.message || ''), "error");
                 }
 
+                setLoading(false);
                 setEditingId(null);
                 setForm({
                     tanggal_bp: new Date().toISOString().split('T')[0],
@@ -271,6 +579,68 @@
                 setActiveTab('input');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
                 showNotif("Mode Edit Aktif", "info");
+            };
+
+            const handleDuplicate = (item) => {
+                setForm({
+                    tanggal_bp: item.tanggal_bp,
+                    no_bp: item.no_bp || '',
+                    ssk: item.ssk || '',
+                    kegiatan: item.kegiatan || '',
+                    penerima: item.penerima && item.penerima.length ? [...item.penerima] : [''],
+                    sppd: item.sppd || 0,
+                    bensin: item.bensin || 0,
+                    tol: item.tol || 0,
+                    hotel: item.hotel || 0
+                });
+                setEditingId(null);
+                setActiveTab('input');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                showNotif("Data disalin ke input baru", "info");
+            };
+
+            const handleDownload = (item) => {
+                const downloadForm = {
+                    tanggal_bp: item.tanggal_bp,
+                    no_bp: item.no_bp || '',
+                    ssk: item.ssk || '',
+                    kegiatan: item.kegiatan || '',
+                    penerima: item.penerima && item.penerima.length ? [...item.penerima] : [''],
+                    sppd: item.sppd || 0,
+                    bensin: item.bensin || 0,
+                    tol: item.tol || 0,
+                    hotel: item.hotel || 0
+                };
+                // Set ke state, render di capture container (yang sekarang SELALU ADA di DOM)
+                setForm(downloadForm);
+                showNotif("Menyiapkan & mengunduh bukti...", "info");
+
+                setTimeout(async () => {
+                    try {
+                        console.log("🔍 [DEBUG] handleDownload: Mulai html2canvas. reportRef ada?", !!reportRef.current);
+                        if (!reportRef.current) throw new Error("reportRef.current kosong");
+                        const canvas = await html2canvas(reportRef.current, {
+                            scale: 3,
+                            useCORS: true,
+                            allowTaint: false,
+                            backgroundColor: "#ffffff",
+                            logging: true,
+                            imageTimeout: 5000
+                        });
+                        console.log("✅ [DEBUG] handleDownload html2canvas BERHASIL, size:", canvas.width, "x", canvas.height);
+                        try { await drawWatermarkOnCanvas(canvas); } catch (e) { console.warn("drawLogo skip:", e); }
+                        const link = document.createElement('a');
+                        link.download = `BP-${(item.no_bp || 'SPPD').replace(/[\\/:*?"<>|]/g, '_')}-${item.tanggal_bp}.png`;
+                        link.href = canvas.toDataURL("image/png");
+                        document.body.appendChild(link);
+                        link.click();
+                        setTimeout(() => document.body.removeChild(link), 100);
+                        showNotif("✅ Bukti Berhasil Diunduh!", "success");
+                    } catch (downloadError) {
+                        console.error("❌ Gagal mengunduh bukti (handleDownload):", downloadError);
+                        showNotif("Bukti gagal diunduh! " + (downloadError?.message || ''), "error");
+                    }
+                }, 500); // Diperpanjang dari 250 -> 500ms agar DOM state ter-update
             };
 
             const handleDelete = (id) => {
@@ -425,8 +795,18 @@
                     }
 
                     return matchSsk && matchDate && matchMonth;
+                }).sort((first, second) => {
+                    const firstNoBp = (first.no_bp || '').trim();
+                    const secondNoBp = (second.no_bp || '').trim();
+                    if (!firstNoBp) return 1;
+                    if (!secondNoBp) return -1;
+                    return secondNoBp.localeCompare(firstNoBp, 'id', { numeric: true, sensitivity: 'base' });
                 });
             }, [data, filters]);
+
+            const displayedData = useMemo(() => {
+                return rowsPerPage === 'all' ? filteredData : filteredData.slice(0, Number(rowsPerPage));
+            }, [filteredData, rowsPerPage]);
 
             const totals = useMemo(() => {
                 return filteredData.reduce((acc, curr) => {
@@ -439,10 +819,74 @@
                 }, { sppd: 0, bensin: 0, tol: 0, hotel: 0, total: 0 });
             }, [filteredData]);
 
-            const uniqueSSKs = useMemo(() => {
-                const ssks = data.map(item => item.ssk).filter(Boolean);
-                return [...new Set(ssks)].sort();
-            }, [data]);
+            const rekapBpData = useMemo(() => {
+                const map = new Map();
+
+                filteredData.forEach(item => {
+                    const bpKey = (item.no_bp || 'TANPA NO BP').trim();
+                    if (!map.has(bpKey)) {
+                        const penerimaSet = new Set(
+                            (Array.isArray(item.penerima) ? item.penerima : (item.penerima ? [item.penerima] : []))
+                                .map(p => (p || '').trim())
+                                .filter(Boolean)
+                        );
+                        const sskSet = new Set([item.ssk].filter(Boolean));
+                        const kegiatanSet = new Set([item.kegiatan].filter(Boolean));
+
+                        map.set(bpKey, {
+                            no_bp: item.no_bp || '-',
+                            tanggal_bp: item.tanggal_bp,
+                            sskSet,
+                            kegiatanSet,
+                            penerimaSet,
+                            sppd: item.sppd || 0,
+                            bensin: item.bensin || 0,
+                            tol: item.tol || 0,
+                            hotel: item.hotel || 0,
+                            total: item.total || 0,
+                            count: 1
+                        });
+                    } else {
+                        const existing = map.get(bpKey);
+                        existing.sppd += (item.sppd || 0);
+                        existing.bensin += (item.bensin || 0);
+                        existing.tol += (item.tol || 0);
+                        existing.hotel += (item.hotel || 0);
+                        existing.total += (item.total || 0);
+                        existing.count += 1;
+
+                        if (item.ssk) existing.sskSet.add(item.ssk);
+                        if (item.kegiatan) existing.kegiatanSet.add(item.kegiatan);
+
+                        const itemPenerima = Array.isArray(item.penerima) ? item.penerima : (item.penerima ? [item.penerima] : []);
+                        itemPenerima.forEach(p => {
+                            if (p && p.trim()) existing.penerimaSet.add(p.trim());
+                        });
+                    }
+                });
+
+                return Array.from(map.values()).map(row => ({
+                    ...row,
+                    ssk: Array.from(row.sskSet).join('; '),
+                    kegiatan: Array.from(row.kegiatanSet).join('; '),
+                    penerima: Array.from(row.penerimaSet)
+                }));
+            }, [filteredData]);
+
+            const displayedRekapData = useMemo(() => {
+                return rowsPerPage === 'all' ? rekapBpData : rekapBpData.slice(0, Number(rowsPerPage));
+            }, [rekapBpData, rowsPerPage]);
+
+            const rekapTotals = useMemo(() => {
+                return rekapBpData.reduce((acc, curr) => {
+                    acc.sppd += curr.sppd;
+                    acc.bensin += curr.bensin;
+                    acc.tol += curr.tol;
+                    acc.hotel += curr.hotel;
+                    acc.total += curr.total;
+                    return acc;
+                }, { sppd: 0, bensin: 0, tol: 0, hotel: 0, total: 0 });
+            }, [rekapBpData]);
 
             const exportExcel = () => {
                 const ws = XLSX.utils.json_to_sheet(filteredData.map(d => ({
@@ -456,6 +900,30 @@
                 const wb = XLSX.utils.book_new();
                 XLSX.utils.book_append_sheet(wb, ws, "Laporan");
                 XLSX.writeFile(wb, `Rekap_SPPD_${new Date().toISOString().split('T')[0]}.xlsx`);
+            };
+
+            const exportRekapExcel = () => {
+                const ws = XLSX.utils.json_to_sheet(rekapBpData.map(d => ({
+                    'No BP': d.no_bp,
+                    'Tanggal': d.tanggal_bp,
+                    'Kategori SSK': d.ssk,
+                    'Kegiatan': d.kegiatan,
+                    'Penerima (Semua)': d.penerima.join(', '),
+                    'SPPD': d.sppd,
+                    'Bensin': d.bensin,
+                    'Tol': d.tol,
+                    'Hotel': d.hotel,
+                    'Total (Rp)': d.total,
+                    'Jumlah Transaksi': d.count
+                })));
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Rekap BP");
+                XLSX.writeFile(wb, `Rekap_BP_SPPD_${new Date().toISOString().split('T')[0]}.xlsx`);
+            };
+
+            const resetFilters = () => {
+                setFilters({ ssk: '', date: '', startMonth: '', endMonth: '' });
+                setRowsPerPage('10');
             };
 
             return (
@@ -491,51 +959,137 @@
                         </div>
                     )}
 
-                    <div className="max-w-[1400px] mx-auto space-y-6">
-                        <div className="flex justify-between items-center px-6 py-2 bg-slate-900 text-white rounded-2xl text-[9px] font-black tracking-[0.2em] shadow-lg">
-                            <div className="flex items-center gap-3">
-                                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_10px_rgba(16,185,129,0.8)]"></div>
-                                <span></span>
+                    {/* =========================================================================
+                        🟢 🟢 🟢 INVISIBLE CAPTURE CONTAINER - PINDAH KE LUAR CONDITIONAL RENDER! 🟢 🟢 🟢
+                        Sebelumnya ada DI DALAM <div className="max-w-[1400px]">, sehingga ketika user
+                        pindah Tab ke Riwayat, DOM ini DIHANCURKAN (unmount) dan html2canvas error.
+                        SEKARANG: SELALU ADA DI DOM (di bawah min-h-screen), TIDAK TERGANTUNG activeTab,
+                        TIDAK TERGANTUNG apapun. Selalu bisa di-capture kapan saja.
+                        ========================================================================= */}
+                    <div style={{ position: 'fixed', top: '0', left: '-9999px', opacity: '0', pointerEvents: 'none', zIndex: -9999, width: '400px', visibility: 'visible' }}>
+                        <div ref={reportRef} className="relative bg-white border-2 border-slate-100 rounded-[2.5rem] p-6 space-y-3 overflow-hidden" style={{ width: '400px' }}>
+                            {/* ========== HANYA 1 LOGO KECIL DI HEADER ATAS ========== */}
+                            <div className="flex justify-center mb-2">
+                                <div className="relative">
+                                    <div className="absolute inset-0 bg-white rounded-full scale-110"></div>
+                                    <img src={logoSrc} className="relative w-14 h-14 object-contain" alt="Logo" crossOrigin="anonymous" />
+                                </div>
                             </div>
-                            <div className="flex gap-3">
-                                <button onClick={handleBackup} className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-xl transition-all shadow-lg active:scale-95 text-[8px]">BACKUP</button>
-                                <label className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-1.5 rounded-xl cursor-pointer transition-all shadow-lg active:scale-95 text-[8px]">
-                                    RESTORE
-                                    <input type="file" className="hidden" accept=".json" onChange={handleRestoreFile} />
-                                </label>
+                            {/* ========== AKHIR LOGO ========== */}
+
+                            <div className="relative z-10 text-center space-y-1">
+                                <h2 className="text-xl font-black text-slate-950 leading-none tracking-tighter">PPS RAHARJO</h2>
+                                <p className="text-[7px] font-black text-slate-400 uppercase tracking-[0.3em]">Bukti Bayar Operasional Perjalanan Dinas</p>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                                    <span className="text-[7px] font-black text-slate-400 uppercase block mb-0.5">Tgl Terbit</span>
+                                    <span className="text-[10px] font-black text-blue-900">{form.tanggal_bp || '-'}</span>
+                                </div>
+                                <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                                    <span className="text-[7px] font-black text-slate-400 uppercase block mb-0.5">No Bukti Pengeluaran</span>
+                                    <span className="text-[10px] font-black text-blue-900">{form.no_bp || '-'}</span>
+                                </div>
+                            </div>
+
+                            <div className="bg-blue-50/50 p-3.5 rounded-2xl border border-blue-100 space-y-1">
+                                <span className="text-[7px] font-black text-blue-400 uppercase block tracking-widest">Kategori SSK</span>
+                                <span className="text-[9px] font-black text-slate-800 leading-tight block uppercase">{form.ssk || '-'}</span>
+                            </div>
+
+                            <div className="relative z-10 bg-slate-50 p-3.5 rounded-2xl border border-slate-100 space-y-1">
+                                <span className="text-[7px] font-black text-slate-400 uppercase block tracking-widest">Detail Kegiatan</span>
+                                <span className="text-[9px] font-black text-slate-800 leading-tight block uppercase text-justify">{form.kegiatan || '-'}</span>
+                            </div>
+
+                            <div className="relative z-10 dots-separator"></div>
+
+                            <div className="relative z-10 space-y-2 mono text-[11px]">
+                                {['sppd', 'bensin', 'tol', 'hotel'].map(f => (
+                                    <div key={f} className="flex justify-between items-center px-2">
+                                        <span className="text-slate-400 uppercase text-[9px] font-black tracking-widest">{f}</span>
+                                        <div className="font-black flex justify-between w-32 text-slate-800"><span>Rp</span><span>{formatNumber(form[f])}</span></div>
+                                    </div>
+                                ))}
+                            </div>
+
+                            <div className="relative z-10 bg-blue-600 p-4 rounded-2xl text-white flex justify-between items-center shadow-xl">
+                                <span className="text-[8px] font-black uppercase tracking-[0.1em] text-slate-400">Total Bayar</span>
+                                <div className="font-black mono text-base flex justify-between w-36">
+                                    <span>Rp</span><span>{formatNumber(totalBayar)}</span>
+                                </div>
+                            </div>
+
+                            <div className="relative z-10 bg-slate-50 p-3.5 rounded-2xl border border-slate-100 space-y-1">
+                                <span className="text-[7px] font-black text-slate-400 uppercase block tracking-widest">Penerima </span>
+                                <div className="flex flex-wrap gap-1">
+                                    {form.penerima.filter(p => p).map((p, idx) => (
+                                        <span key={idx} className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-[7px] font-black uppercase">{p}</span>
+                                    ))}
+                                    {!form.penerima.filter(p => p).length && <span className="text-[9px] font-black text-slate-800">-</span>}
+                                </div>
+                            </div>
+
+                            <div className="relative z-10 text-center pt-4">
+                                <p className="text-[11px] font-black text-blue-900 italic tracking-widest uppercase">====== Terima Kasih Atas Dedikasi Anda ======</p>
+                                <p className="text-[7px] text-slate-600 uppercase mt-1">Printed By.Sipandu</p>
                             </div>
                         </div>
+                    </div>
+                    {/* ========================================================================= */}
 
-                        <div className="bg-white rounded-[3rem] custom-shadow border border-slate-100 overflow-hidden">
+                    <div className="max-w-[1400px] mx-auto space-y-6">
+
+                        <div className="bg-white rounded-xl custom-shadow border border-slate-100 overflow-hidden">
                             {/* Header */}
-                            <div className="bg-blue-900 px-10 py-6 text-white flex flex-col md:flex-row justify-between items-center gap-8">
+                            <div className="bg-gradient-to-r from-blue-600 to-sky-600 px-8 py-4 text-white flex flex-col md:flex-row justify-between items-center gap-4 shadow-sm">
                                 <div>
-                                    <h1 className="text-3xl font-black uppercase tracking-tighter leading-none">PERJALANAN DINAS</h1>
-                                    <div className="flex items-center gap-3 mt-3">
-                                        <div className="h-0.5 w-10 bg-blue-500"></div>
-                                        <p className="text-[10px] font-bold text-blue-300 tracking-[0.4em] uppercase">Pencatatan Operasional</p>
+                                    <h1 className="text-2xl font-black uppercase tracking-tighter leading-none">PPS RAHARJO</h1>
+                                    <div className="flex items-center gap-3 mt-2">
+                                        <div className="h-0.5 w-10 bg-blue-200"></div>
+                                        <p className="text-[10px] font-bold text-blue-100 tracking-[0.4em] uppercase">Digital SPPD Management System</p>
                                     </div>
                                 </div>
-                                <div className="bg-white/10 backdrop-blur-md px-6 py-3 rounded-[2rem] border border-white/10 flex items-center gap-4">
-                                    <div className="p-2 bg-blue-500/20 rounded-xl"><Icon path={<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />} size={18} className="text-blue-300" /></div>
+                                <div className="flex items-center gap-2">
+                                    <button onClick={handleBackup} className="bg-blue-700 hover:bg-blue-800 text-white px-3 py-2 rounded-lg transition-all shadow-md active:scale-95 text-[8px]">BACKUP</button>
+                                    <label className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg cursor-pointer transition-all shadow-md active:scale-95 text-[8px]">
+                                        RESTORE
+                                        <input type="file" className="hidden" accept=".json" onChange={handleRestoreFile} />
+                                    </label>
+                                    <div className="bg-white/20 backdrop-blur-md px-4 py-2 rounded-lg border border-white/30 flex items-center gap-2">
+                                    <div className="p-1.5 bg-white/20 rounded-lg"><Icon path={<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 1 2.81.7A2 2 0 0 1 22 16.92z" />} size={16} className="text-white" /></div>
                                     <div className="flex items-center text-sm">
-                                        <span className="font-black text-blue-400 mr-1.5 text-base">+62</span>
+                                        <span className="font-black text-white mr-1 text-sm">+62</span>
                                         <input type="text" value={waPhone} onChange={e => setWaPhone(e.target.value.replace(/\D/g, ''))}
-                                            className="bg-transparent border-none text-white font-black text-lg w-32 outline-none placeholder:text-blue-700/50" placeholder="812..." />
+                                            className="bg-transparent border-none text-white font-black text-base w-24 outline-none placeholder:text-blue-100/70" placeholder="812..." />
+                                    </div>
                                     </div>
                                 </div>
                             </div>
 
-                            {/* Tab Navigation */}
-                            <div className="bg-white border-b border-slate-100 flex p-2 gap-2">
+                            {/* Tab Navigation Menu */}
+                            <div className="bg-blue-50/80 p-3 flex flex-col sm:flex-row gap-3 border-b border-blue-200 shadow-inner">
                                 {[
-                                    { id: 'input', label: 'INPUT DATA', icon: <Plus size={14} /> },
-                                    { id: 'riwayat', label: 'RIWAYAT DATA', icon: <History size={14} /> }
-                                ].map(t => (
-                                    <button key={t.id} onClick={() => setActiveTab(t.id)} className={`flex-1 flex items-center justify-center gap-3 py-4 rounded-2xl text-[10px] font-black tracking-[0.2em] transition-all ${activeTab === t.id ? 'bg-blue-600 text-white shadow-lg shadow-blue-200' : 'text-slate-400 hover:bg-slate-50'}`}>
-                                        {t.icon} {t.label}
-                                    </button>
-                                ))}
+                                    { id: 'input', label: 'INPUT DATA', icon: <Plus size={16} /> },
+                                    { id: 'riwayat', label: 'RIWAYAT DATA', icon: <History size={16} /> },
+                                    { id: 'rekap_bp', label: 'REKAP BP', icon: <BarChart3 size={16} /> }
+                                ].map(t => {
+                                    const isActive = activeTab === t.id;
+                                    return (
+                                        <button
+                                            key={t.id}
+                                            onClick={() => setActiveTab(t.id)}
+                                            className={`flex-1 flex items-center justify-center gap-3 py-3 px-6 rounded-xl text-[11px] font-black tracking-[0.15em] transition-all duration-200 cursor-pointer ${
+                                                isActive
+                                                    ? 'bg-blue-600 text-white border border-blue-500 shadow-md shadow-blue-500/30 scale-[1.01]'
+                                                    : 'bg-white text-blue-900 border border-blue-200/80 hover:bg-blue-100/80 hover:text-blue-900 shadow-sm'
+                                            }`}
+                                        >
+                                            {t.icon} <span>{t.label}</span>
+                                        </button>
+                                    );
+                                })}
                             </div>
 
                             <div className="p-10">
@@ -546,43 +1100,16 @@
                                             <div className="grid grid-cols-12 gap-6">
                                                 <div className="col-span-3 space-y-1">
                                                     <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Tgl Surat</label>
-                                                    <input type="date" value={form.tanggal_bp} onChange={e => setForm({ ...form, tanggal_bp: e.target.value })} className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black outline-none focus:border-blue-500 transition-all shadow-inner" />
+                                                    <input type="date" value={form.tanggal_bp} onChange={e => setForm({ ...form, tanggal_bp: e.target.value })} className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-black outline-none focus:border-blue-500 transition-all shadow-inner" />
                                                 </div>
                                                 <div className="col-span-3 space-y-1">
                                                     <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Nomor BP</label>
-                                                    <input value={form.no_bp} onChange={e => setForm({ ...form, no_bp: e.target.value })} className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black outline-none focus:border-blue-500 transition-all shadow-inner" placeholder="000/..." />
+                                                    <input value={form.no_bp} onChange={e => setForm({ ...form, no_bp: e.target.value })} className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-black outline-none focus:border-blue-500 transition-all shadow-inner" placeholder="000/..." />
                                                 </div>
                                                 <div className="col-span-6 space-y-1">
                                                     <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Sub Kegiatan (SSK)</label>
-                                                    <select value={form.ssk} onChange={e => setForm({ ...form, ssk: e.target.value })} className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-[9px] font-black outline-none focus:border-blue-500 transition-all shadow-inner">
-                                                        <option value="">Pilih Kategori...</option>
-                                                        <optgroup label="TATA USAHA (TU)">
-                                                            <option value="TU - Rapat Koordinasi dan Konsultasi SKPD">TU - Rapat Koordinasi dan Konsultasi SKPD</option>
-                                                        </optgroup>
-                                                        <optgroup label="RESOS PPSDI">
-                                                            <option value="Resos PPSDI - Penelusuran Keluarga">Resos PPSDI - Penelusuran Keluarga</option>
-                                                            <option value="Resos PPSDI - Reunifikasi Keluarga">Resos PPSDI - Reunifikasi Keluarga</option>
-                                                            <option value="Resos PPSDI - Pembuatan Dok. Keluarga">Resos PPSDI - Pembuatan Dok. Keluarga</option>
-                                                            <option value="Resos PPSDI - Koordinasi dan Sinkronisasi">Resos PPSDI - Koordinasi dan Sinkronisasi</option>
-                                                        </optgroup>
-                                                        <optgroup label="RESOS RPSA">
-                                                            <option value="Resos RPSA - Penelusuran Keluarga">Resos RPSA - Penelusuran Keluarga</option>
-                                                            <option value="Resos RPSA - Reunifikasi Keluarga">Resos RPSA - Reunifikasi Keluarga</option>
-                                                            <option value="Resos RPSA - Pembuatan Dok. Keluarga">Resos RPSA - Pembuatan Dok. Keluarga</option>
-                                                            <option value="Resos RPSA - Koordinasi dan Sinkronisasi">Resos RPSA - Koordinasi dan Sinkronisasi</option>
-                                                            <option value="Resos RPSA - Penasuhan Keluarga Pengganti">Resos RPSA - Penasuhan Keluarga Pengganti</option>
-                                                        </optgroup>
-                                                        <optgroup label="RESOS RPSLU">
-                                                            <option value="Resos RPSLU - Penelusuran Keluarga">Resos RPSLU - Penelusuran Keluarga</option>
-                                                            <option value="Resos RPSLU - Reunifikasi Keluarga">Resos RPSLU - Reunifikasi Keluarga</option>
-                                                            <option value="Resos RPSLU - Pembuatan Dok. Keluarga">Resos RPSLU - Pembuatan Dok. Keluarga</option>
-                                                            <option value="Resos RPSLU - Koordinasi dan Sinkronisasi">Resos RPSLU - Koordinasi dan Sinkronisasi</option>
-                                                        </optgroup>
-                                                        <optgroup label="RESOS RPS PPKS">
-                                                            <option value="Resos RPS PPKS - Pemulangan ke Daerah Asal">Resos RPS PPKS - Pemulangan ke Daerah Asal</option>
-                                                            <option value="Resos RPS PPKS - Koordinasi dan Sinkronisasi">Resos RPS PPKS - Koordinasi dan Sinkronisasi</option>
-                                                            <option value="Resos RPS PPKS - Pembuatan Dok. Keluarga">Resos RPS PPKS - Pembuatan Dok. Keluarga</option>
-                                                        </optgroup>
+                                                    <select value={form.ssk} onChange={e => setForm({ ...form, ssk: e.target.value })} className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-black outline-none focus:border-blue-500 transition-all shadow-inner">
+                                                        {renderSskOptions('Pilih Kategori...')}
                                                     </select>
                                                 </div>
                                             </div>
@@ -590,7 +1117,7 @@
                                             <div className="space-y-1">
                                                 <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest ml-1">Maksud / Detail Kegiatan</label>
                                                 <textarea value={form.kegiatan} onChange={e => setForm({ ...form, kegiatan: e.target.value })}
-                                                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-black outline-none focus:border-blue-500 transition-all shadow-inner resize-none"
+                                                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-black outline-none focus:border-blue-500 transition-all shadow-inner resize-none"
                                                     placeholder="CONTOH: PENDAMPINGAN..." rows="3"></textarea>
                                             </div>
 
@@ -598,32 +1125,84 @@
                                                 {/* Personel */}
                                                 <div className="space-y-2 relative">
                                                     <div className="flex justify-between items-center px-1">
-                                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Penerima : </label>
+                                                        <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                                                            Penerima Dana
+                                                            <span className={`font-black text-[8px] px-2 py-0.5 rounded-full ${pegawaiList.length > 0 ? 'bg-emerald-100 text-emerald-600' : loading ? 'bg-amber-100 text-amber-600 animate-pulse' : 'bg-rose-100 text-rose-600'}`}>
+                                                                {loading ? '⏳ Loading...' : pegawaiList.length + ' Pegawai ✓'}
+                                                            </span>
+                                                        </label>
                                                         <button onClick={addPenerima} className="text-[8px] font-black text-blue-600 hover:bg-blue-50 px-2 py-0.5 rounded-full transition-all">+ TAMBAH</button>
                                                     </div>
-                                                    <div className="space-y-1.5 max-h-[180px] overflow-y-auto pr-1 custom-scrollbar">
+                                                    <div className="space-y-1.5 pr-1">
                                                         {form.penerima.map((p, i) => (
-                                                            <div key={i} className="relative animate-in">
-                                                                <div className="flex gap-2">
+                                                            <div key={i} className="relative">
+                                                                <div className="flex gap-2 items-stretch">
                                                                     <div className="relative flex-1">
-                                                                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300"><User size={12} /></div>
-                                                                        <input value={p} onChange={e => handlePenerimaChange(i, e.target.value)}
-                                                                            className="w-full pl-9 pr-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-black outline-none focus:border-blue-500" placeholder={`Nama ${i + 1}...`} />
+                                                                        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 z-10"><User size={12} /></div>
+                                                                        <input value={p}
+                                                                            onMouseDown={e => e.stopPropagation()}
+                                                                            onFocus={e => handlePenerimaFocus(i, e.target.value)}
+                                                                            onChange={e => handlePenerimaChange(i, e.target.value)}
+                                                                            className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-[11px] font-black outline-none focus:border-blue-500 transition-all shadow-inner"
+                                                                            placeholder={`Nama ${i + 1}... (ketik 1 huruf)`} />
+                                                                        {/* CUSTOM DROPDOWN CONTAINS MATCH - SELALU DI ATAS */}
+                                                                        {penerimaDD.idx === i && (
+                                                                            <div onMouseDown={e => e.stopPropagation()}
+                                                                                className="absolute left-0 right-0 top-full mt-1 bg-white rounded-2xl shadow-2xl border-2 border-blue-100 overflow-hidden z-[999] max-h-72 overflow-y-auto animate-in">
+                                                                                {loading && pegawaiList.length === 0 ? (
+                                                                                    <div className="px-4 py-4 text-center space-y-1">
+                                                                                        <div className="inline-block w-6 h-6 border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+                                                                                        <div className="text-[9px] font-black uppercase text-amber-600 tracking-widest">
+                                                                                            Memuat data pegawai dari Supabase...
+                                                                                        </div>
+                                                                                    </div>
+                                                                                ) : pegawaiList.length === 0 ? (
+                                                                                    <div className="px-4 py-4 text-center space-y-2">
+                                                                                        <div className="text-[10px] font-black uppercase text-rose-600 tracking-widest">⚠️ DATA PEGAWAI KOSONG</div>
+                                                                                        <div className="text-[8px] font-bold text-slate-500">
+                                                                                            Tabel <code className="bg-slate-100 px-1 rounded">data_pegawai</code> di Supabase tidak ada record.<br />
+                                                                                            Buka pegawai.html → Input Data → Isi nama pegawai dulu.
+                                                                                        </div>
+                                                                                    </div>
+                                                                                ) : penerimaDD.list.length === 0 ? (
+                                                                                    <div className="px-4 py-3 text-center text-[9px] font-black uppercase text-slate-400 tracking-widest">
+                                                                                        Tidak ada pegawai yang mengandung "{p}"<br />
+                                                                                        <span className="text-[8px] text-slate-300">(Total {pegawaiList.length} pegawai tersedia)</span>
+                                                                                    </div>
+                                                                                ) : (
+                                                                                    <>
+                                                                                        <div className="px-3 py-1.5 bg-blue-50/80 border-b border-blue-100 text-[8px] font-black uppercase text-blue-600 tracking-widest flex justify-between">
+                                                                                            <span>Hasil pencarian: {penerimaDD.list.length} nama</span>
+                                                                                            <span>Total DB: {pegawaiList.length}</span>
+                                                                                        </div>
+                                                                                        {penerimaDD.list.map((peg, idx) => (
+                                                                                            <button key={(peg.nip || '_') + idx}
+                                                                                                onMouseDown={e => e.preventDefault()}
+                                                                                                onClick={() => pilihPegawaiDD(peg, i)}
+                                                                                                className="w-full text-left px-3 py-2 border-b border-slate-50 last:border-none hover:bg-blue-600 hover:text-white transition-colors group">
+                                                                                                <div className="flex items-center gap-2">
+                                                                                                    <div className="w-5 h-5 rounded-full bg-slate-100 group-hover:bg-white/20 text-slate-400 group-hover:text-white text-[9px] font-black flex items-center justify-center flex-shrink-0">
+                                                                                                        {idx + 1}
+                                                                                                    </div>
+                                                                                                    <div className="flex-1 min-w-0">
+                                                                                                        <div className="text-[10px] font-black uppercase truncate group-hover:text-white text-slate-900">{peg.nama}</div>
+                                                                                                        {(peg.nip || peg.jabatan) && (
+                                                                                                            <div className="text-[8px] font-bold text-slate-400 group-hover:text-blue-100 mt-0.5 flex gap-2">
+                                                                                                                {peg.nip && <span className="mono">NIP {peg.nip}</span>}
+                                                                                                                {peg.jabatan && <span className="truncate">• {peg.jabatan}</span>}
+                                                                                                            </div>
+                                                                                                        )}
+                                                                                                    </div>
+                                                                                                </div>
+                                                                                            </button>
+                                                                                        ))}
+                                                                                    </>
+                                                                                )}
+                                                                            </div>
+                                                                        )}
                                                                     </div>
-                                                                    {form.penerima.length > 1 && <button onClick={() => removePenerima(i)} className="p-2 text-rose-500 hover:bg-rose-50 rounded-lg transition-all"><Trash2 size={14} /></button>}
+                                                                    {form.penerima.length > 1 && <button onClick={() => removePenerima(i)} className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl transition-all self-center"><Trash2 size={14} /></button>}
                                                                 </div>
-                                                                {suggestions.show && suggestions.index === i && (
-                                                                    <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white rounded-xl shadow-2xl border border-slate-100 overflow-hidden max-h-32 overflow-y-auto">
-                                                                        {suggestions.list.map((peg, idx) => (
-                                                                            <button key={idx} onClick={() => selectSuggestion(peg, i)} className="w-full text-left px-3 py-2 hover:bg-blue-50 flex items-center justify-between group transition-colors border-b border-slate-50 last:border-none">
-                                                                                <div>
-                                                                                    <div className="text-[9px] font-black text-slate-900 uppercase">{peg.nama}</div>
-                                                                                    <div className="text-[7px] font-bold text-slate-400 group-hover:text-blue-500">{peg.nip}</div>
-                                                                                </div>
-                                                                            </button>
-                                                                        ))}
-                                                                    </div>
-                                                                )}
                                                             </div>
                                                         ))}
                                                     </div>
@@ -648,6 +1227,11 @@
                                             </div>
 
                                             <div className="flex gap-4">
+                                                {downloadReady && (
+                                                    <a href={downloadReady.url} download={downloadReady.name} onClick={() => setTimeout(() => setDownloadReady(null), 2000)} className="bg-cyan-600 text-white font-black py-4 px-5 rounded-xl shadow-lg flex items-center justify-center gap-2 text-[10px] uppercase tracking-wider hover:bg-cyan-700 transition-all">
+                                                        <Download size={15} /> DOWNLOAD BUKTI
+                                                    </a>
+                                                )}
                                                 <button onClick={handleSave} className="flex-1 wa-green text-white font-black py-4 rounded-xl shadow-lg shadow-emerald-200 flex items-center justify-center gap-4 text-[11px] uppercase tracking-[0.2em] hover:scale-[1.01] active:scale-95 transition-all">
                                                     <div className="p-1.5 bg-white/20 rounded-lg"><Icon path={<path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1V12h3l-.5 3H13v6.8c4.56-.93 8-4.96 8-9.8z" />} size={14} className="fill-white" /></div>
                                                     {editingId ? 'UPDATE DATA' : 'SIMPAN & CETAK LAPORAN'}
@@ -670,7 +1254,15 @@
                                         {/* Preview Right */}
                                         <div className="lg:col-span-5 border-l border-slate-100 pl-12 flex justify-center">
                                             <div className="sticky top-10 w-full max-w-[400px]">
-                                                <div ref={reportRef} className="relative bg-white border-2 border-slate-100 rounded-[2.5rem] shadow-2xl p-6 space-y-3 animate-in overflow-hidden">
+                                                <div className="relative bg-white border-2 border-slate-100 rounded-[2.5rem] shadow-2xl p-6 space-y-3 animate-in overflow-hidden">
+                                                    {/* ========== HANYA 1 LOGO KECIL DI HEADER ATAS ========== */}
+                                                    <div className="flex justify-center mb-2">
+                                                        <div className="relative">
+                                                            <div className="absolute inset-0 bg-white rounded-full scale-110 shadow-sm"></div>
+                                                            <img src={logoSrc} className="relative w-14 h-14 object-contain" alt="Logo" />
+                                                        </div>
+                                                    </div>
+                                                    {/* ========== AKHIR LOGO ========== */}
 
                                                     <div className="relative z-10 text-center space-y-1">
                                                         <h2 className="text-xl font-black text-slate-950 leading-none tracking-tighter">PPS RAHARJO</h2>
@@ -683,7 +1275,7 @@
                                                             <span className="text-[10px] font-black text-blue-900">{form.tanggal_bp || '-'}</span>
                                                         </div>
                                                         <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
-                                                            <span className="text-[7px] font-black text-slate-400 uppercase block mb-0.5">No SPPD</span>
+                                                            <span className="text-[7px] font-black text-slate-400 uppercase block mb-0.5">No Bukti Pengeluaran</span>
                                                             <span className="text-[10px] font-black text-blue-900">{form.no_bp || '-'}</span>
                                                         </div>
                                                     </div>
@@ -716,20 +1308,14 @@
                                                         </div>
                                                     </div>
 
-                                                    <div className="relative">
-                                                        {/* Watermark aligned with Penerima Dana (Front) */}
-                                                        <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none opacity-[0.2] z-[30]">
-                                                            <img src="logo-ppsdri-raharjo.png" className="w-20 h-20 object-contain" alt="" />
-                                                        </div>
-
-                                                        <div className="relative z-10 bg-slate-50 p-3.5 rounded-2xl border border-slate-100 space-y-1">
-                                                            <span className="text-[7px] font-black text-slate-400 uppercase block tracking-widest">Penerima:</span>
-                                                            <div className="flex flex-wrap gap-1">
-                                                                {form.penerima.filter(p => p).map((p, idx) => (
-                                                                    <span key={idx} className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-[7px] font-black uppercase">{p}</span>
-                                                                ))}
-                                                                {!form.penerima.filter(p => p).length && <span className="text-[9px] font-black text-slate-800">-</span>}
-                                                            </div>
+                                                    {/* Logo di area Penerima DIHAPUS - sudah cukup 1 logo di HEADER ATAS */}
+                                                    <div className="relative z-10 bg-slate-50 p-3.5 rounded-2xl border border-slate-100 space-y-1">
+                                                        <span className="text-[7px] font-black text-slate-400 uppercase block tracking-widest">Penerima </span>
+                                                        <div className="flex flex-wrap gap-1">
+                                                            {form.penerima.filter(p => p).map((p, idx) => (
+                                                                <span key={idx} className="px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-[7px] font-black uppercase">{p}</span>
+                                                            ))}
+                                                            {!form.penerima.filter(p => p).length && <span className="text-[9px] font-black text-slate-800">-</span>}
                                                         </div>
                                                     </div>
 
@@ -745,9 +1331,9 @@
 
                                 {activeTab === 'riwayat' && (
                                     <div className="animate-in space-y-6">
-                                        <div className="bg-slate-50 border border-slate-100 py-4 px-10 rounded-[2.5rem] shadow-inner">
-                                            <div className="flex flex-wrap items-center justify-between gap-6">
-                                                <div className="flex flex-wrap items-center gap-6">
+                                        <div className="bg-slate-50 border border-slate-100 p-3 rounded-xl shadow-inner overflow-x-auto">
+                                            <div className="flex flex-col gap-3 min-w-max">
+                                                <div className="flex items-center gap-3 shrink-0">
                                                     <div className="mr-4">
                                                         <h3 className="text-lg font-black text-slate-950 uppercase tracking-tighter leading-none">Riwayat Operasional</h3>
                                                         <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Perjalanan Dinas</p>
@@ -755,27 +1341,19 @@
                                                     <div className="flex items-center bg-blue-100 text-blue-700 px-4 py-2 rounded-full text-[10px] font-black shadow-inner">
                                                         RECORDS: {filteredData.length}
                                                     </div>
+                                                    <label className="flex items-center gap-2 bg-white px-4 py-2.5 text-[10px] font-black border border-slate-200 rounded-xl shadow-sm uppercase">
+                                                        Tampilkan
+                                                        <select value={rowsPerPage} onChange={e => setRowsPerPage(e.target.value)} className="bg-transparent text-blue-600 font-black focus:outline-none">
+                                                            <option value="10">10</option>
+                                                            <option value="20">20</option>
+                                                            <option value="all">Semua</option>
+                                                        </select>
+                                                    </label>
                                                 </div>
 
-                                                <div className="flex flex-wrap items-center gap-3">
-                                                    <select onChange={e => setFilters({ ...filters, ssk: e.target.value })} className="px-5 py-2.5 text-[10px] font-black border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 bg-white shadow-sm w-56 outline-none">
-                                                        <option value="">Semua Kategori SSK</option>
-                                                        <optgroup label="TATA USAHA (TU)">
-                                                            <option value="TU - Rapat Koordinasi dan Konsultasi SKPD">TU - Rapat Koordinasi dan Konsultasi SKPD</option>
-                                                        </optgroup>
-                                                        <optgroup label="RESOS PPSDI">
-                                                            <option value="Resos PPSDI - Penelusuran Keluarga">Resos PPSDI - Penelusuran Keluarga</option>
-                                                            <option value="Resos PPSDI - Reunifikasi Keluarga">Resos PPSDI - Reunifikasi Keluarga</option>
-                                                            <option value="Resos PPSDI - Pembuatan Dok. Keluarga">Resos PPSDI - Pembuatan Dok. Keluarga</option>
-                                                            <option value="Resos PPSDI - Koordinasi dan Sinkronisasi">Resos PPSDI - Koordinasi dan Sinkronisasi</option>
-                                                        </optgroup>
-                                                        <optgroup label="RESOS RPSA">
-                                                            <option value="Resos RPSA - Penelusuran Keluarga">Resos RPSA - Penelusuran Keluarga</option>
-                                                            <option value="Resos RPSA - Reunifikasi Keluarga">Resos RPSA - Reunifikasi Keluarga</option>
-                                                            <option value="Resos RPSA - Pembuatan Dok. Keluarga">Resos RPSA - Pembuatan Dok. Keluarga</option>
-                                                            <option value="Resos RPSA - Koordinasi dan Sinkronisasi">Resos RPSA - Koordinasi dan Sinkronisasi</option>
-                                                            <option value="Resos RPSA - Penasuhan Keluarga Pengganti">Resos RPSA - Penasuhan Keluarga Pengganti</option>
-                                                        </optgroup>
+                                                <div className="flex items-center gap-3 shrink-0 overflow-x-auto">
+                                                    <select value={filters.ssk} onChange={e => setFilters({ ...filters, ssk: e.target.value })} className="px-5 py-2.5 text-[10px] font-black border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 bg-white shadow-sm w-56 outline-none">
+                                                        {renderSskOptions('Semua Kategori SSK')}
                                                     </select>
 
                                                     <div className="flex items-center gap-2 bg-white px-4 py-2 border border-slate-200 rounded-xl shadow-sm">
@@ -784,6 +1362,9 @@
                                                         <span className="text-[8px] font-black text-slate-400 uppercase">Sampai</span>
                                                         <input type="month" onChange={e => setFilters({ ...filters, endMonth: e.target.value })} className="text-[10px] font-black focus:outline-none" />
                                                     </div>
+                                                    <button onClick={resetFilters} className="bg-slate-200 text-slate-600 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase hover:bg-slate-300 transition-all shrink-0">
+                                                        RESET
+                                                    </button>
 
                                                     <div className="flex flex-wrap items-center gap-3 bg-blue-600 text-white p-3 rounded-2xl shadow-lg">
                                                         <div className="flex flex-col border-r border-blue-400 pr-3">
@@ -804,16 +1385,15 @@
                                                             ))}
                                                         </div>
                                                     </div>
+                                                    <button onClick={exportExcel} className="wa-green text-white px-6 py-2.5 rounded-xl text-[10px] font-black uppercase shadow-xl hover:scale-105 transition-all flex items-center gap-3 border-none shrink-0">
+                                                        <Icon path={<><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><line x1="10" y1="9" x2="8" y2="9" /></>} size={14} className="fill-white" />
+                                                        EXPORT EXCEL
+                                                    </button>
                                                 </div>
                                             </div>
-
-                                            <button onClick={exportExcel} className="wa-green text-white px-6 py-2.5 rounded-xl text-[10px] font-black uppercase shadow-xl hover:scale-105 transition-all flex items-center gap-3 border-none shrink-0">
-                                                <Icon path={<><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><line x1="10" y1="9" x2="8" y2="9" /></>} size={14} className="fill-white" />
-                                                EXPORT EXCEL
-                                            </button>
                                         </div>
 
-                                        <div className="bg-white rounded-[3rem] custom-shadow border border-slate-100 overflow-hidden">
+                                        <div className="bg-white rounded-xl custom-shadow border border-slate-100 overflow-hidden">
                                             <div className="overflow-x-auto">
                                                 <table className="w-full text-left">
                                                     <thead>
@@ -831,7 +1411,7 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody className="divide-y divide-slate-50">
-                                                        {filteredData.map(d => (
+                                                        {displayedData.map(d => (
                                                             <tr key={d.id} className="hover:bg-blue-50/40 transition-all text-[11px] group">
                                                                 <td className="px-6 py-4 font-black text-slate-900">{d.tanggal_bp}</td>
                                                                 <td className="px-6 py-4 font-black text-blue-600 uppercase tracking-widest">{d.no_bp || '-'}</td>
@@ -853,13 +1433,19 @@
                                                                 <td className="px-6 py-4 text-right font-black text-slate-950"> {formatNumber(d.total)}</td>
                                                                 <td className="px-6 py-4 text-center">
                                                                     <div className="flex justify-center gap-2">
-                                                                        <button onClick={() => handleEdit(d)} className={`p-2 rounded-lg transition-all ${d.is_locked ? 'text-slate-200 cursor-not-allowed' : 'text-slate-400 hover:text-blue-600 hover:bg-blue-50'}`}>
+                                                                        <button onClick={() => handleEdit(d)} className={`p-2 rounded-lg transition-all ${d.is_locked ? 'text-slate-200 cursor-not-allowed' : 'text-slate-400 hover:text-blue-600 hover:bg-blue-50'}`} title="Edit" aria-label="edit">
                                                                             <Edit2 size={16} />
                                                                         </button>
-                                                                        <button onClick={() => handleDelete(d.id)} className={`p-2 rounded-lg transition-all ${d.is_locked ? 'text-slate-200 cursor-not-allowed' : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'}`}>
+                                                                        <button onClick={() => handleDuplicate(d)} className="p-2 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-all" title="Buat ulang" aria-label="buat ulang">
+                                                                            <Copy size={16} />
+                                                                        </button>
+                                                                        <button onClick={() => handleDownload(d)} className="p-2 rounded-lg text-slate-400 hover:text-cyan-600 hover:bg-cyan-50 transition-all" title="Download bukti" aria-label="download bukti">
+                                                                            <Download size={16} />
+                                                                        </button>
+                                                                        <button onClick={() => handleDelete(d.id)} className={`p-2 rounded-lg transition-all ${d.is_locked ? 'text-slate-200 cursor-not-allowed' : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'}`} title="Hapus" aria-label="hapus">
                                                                             <Trash2 size={16} />
                                                                         </button>
-                                                                        <button onClick={() => handleToggleLock(d)} className={`p-2 rounded-lg transition-all ${d.is_locked ? 'text-amber-500 bg-amber-50 shadow-inner' : 'text-slate-400 hover:text-amber-600 hover:bg-amber-50'}`}>
+                                                                        <button onClick={() => handleToggleLock(d)} className={`p-2 rounded-lg transition-all ${d.is_locked ? 'text-amber-500 bg-amber-50 shadow-inner' : 'text-slate-400 hover:text-amber-600 hover:bg-amber-50'}`} title={d.is_locked ? 'Buka Kunci' : 'Kunci'} aria-label={d.is_locked ? 'kunci' : 'lock'}>
                                                                             {d.is_locked ? <Lock size={16} /> : <Unlock size={16} />}
                                                                         </button>
                                                                     </div>
@@ -869,6 +1455,121 @@
                                                     </tbody>
                                                 </table>
                                                 {!filteredData.length && <div className="p-32 text-center text-slate-300 font-black uppercase text-sm tracking-[0.5em] animate-pulse">Belum Ada Data Laporan SPPD</div>}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {activeTab === 'rekap_bp' && (
+                                    <div className="space-y-6">
+                                        <div className="bg-slate-50 border border-slate-100 p-3 rounded-xl shadow-inner overflow-x-auto">
+                                            <div className="flex flex-col gap-3 min-w-max">
+                                                <div className="flex items-center gap-3 shrink-0">
+                                                    <div className="mr-4">
+                                                        <h3 className="text-lg font-black text-slate-950 uppercase tracking-tighter leading-none">Rekap BP</h3>
+                                                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Ringkasan berdasarkan Nomor BP</p>
+                                                    </div>
+                                                    <div className="flex items-center bg-indigo-100 text-indigo-700 px-4 py-2 rounded-full text-[10px] font-black shadow-inner">
+                                                        RECORDS: {rekapBpData.length}
+                                                    </div>
+                                                    <label className="flex items-center gap-2 bg-white px-4 py-2.5 text-[10px] font-black border border-slate-200 rounded-xl shadow-sm uppercase">
+                                                        Tampilkan
+                                                        <select value={rowsPerPage} onChange={e => setRowsPerPage(e.target.value)} className="bg-transparent text-indigo-600 font-black focus:outline-none">
+                                                            <option value="10">10</option>
+                                                            <option value="20">20</option>
+                                                            <option value="all">Semua</option>
+                                                        </select>
+                                                    </label>
+                                                </div>
+
+                                                <div className="flex items-center gap-3 shrink-0 overflow-x-auto">
+                                                    <select value={filters.ssk} onChange={e => setFilters({ ...filters, ssk: e.target.value })} className="px-5 py-2.5 text-[10px] font-black border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 bg-white shadow-sm w-56 outline-none">
+                                                        {renderSskOptions('Semua Sub Kegiatan (SSK)')}
+                                                    </select>
+
+                                                    <div className="flex items-center gap-2 bg-white px-4 py-2 border border-slate-200 rounded-xl shadow-sm">
+                                                        <span className="text-[8px] font-black text-slate-400 uppercase">Dari</span>
+                                                        <input type="month" value={filters.startMonth} onChange={e => setFilters({ ...filters, startMonth: e.target.value })} className="text-[10px] font-black focus:outline-none" />
+                                                        <span className="text-[8px] font-black text-slate-400 uppercase">Sampai</span>
+                                                        <input type="month" value={filters.endMonth} onChange={e => setFilters({ ...filters, endMonth: e.target.value })} className="text-[10px] font-black focus:outline-none" />
+                                                    </div>
+                                                    <button onClick={resetFilters} className="bg-slate-200 text-slate-600 px-5 py-2.5 rounded-xl text-[10px] font-black uppercase hover:bg-slate-300 transition-all shrink-0">
+                                                        RESET
+                                                    </button>
+
+                                                    <div className="flex flex-wrap items-center gap-3 bg-indigo-600 text-white p-3 rounded-2xl shadow-lg">
+                                                        <div className="flex flex-col border-r border-indigo-400 pr-3">
+                                                            <span className="text-[7px] font-black text-indigo-200 uppercase tracking-widest">Total Rekap BP</span>
+                                                            <span className="text-[10px] font-black mono leading-none">Rp {formatNumber(rekapTotals.total)}</span>
+                                                        </div>
+                                                        <div className="flex gap-4">
+                                                            {[
+                                                                { label: 'SPPD', val: rekapTotals.sppd },
+                                                                { label: 'Bensin', val: rekapTotals.bensin },
+                                                                { label: 'Tol', val: rekapTotals.tol },
+                                                                { label: 'Hotel', val: rekapTotals.hotel }
+                                                            ].map(t => (
+                                                                <div key={t.label} className="flex flex-col">
+                                                                    <span className="text-[7px] font-black text-indigo-300 uppercase leading-none mb-0.5">{t.label}</span>
+                                                                    <span className="text-[10px] font-black mono leading-none text-white">Rp {formatNumber(t.val)}</span>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                    <button onClick={exportRekapExcel} className="wa-green text-white px-6 py-2.5 rounded-xl text-[10px] font-black uppercase shadow-xl hover:scale-105 transition-all flex items-center gap-3 border-none shrink-0">
+                                                        <Icon path={<><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><line x1="10" y1="9" x2="8" y2="9" /></>} size={14} className="fill-white" />
+                                                        EXPORT EXCEL
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="bg-white rounded-xl custom-shadow border border-slate-100 overflow-hidden">
+                                            <div className="overflow-x-auto">
+                                                <table className="w-full text-left">
+                                                    <thead>
+                                                        <tr className="bg-indigo-50/50 text-indigo-900 text-[9px] font-black uppercase tracking-widest border-b border-indigo-100">
+                                                            <th className="px-6 py-4">No. BP</th>
+                                                            <th className="px-6 py-4">Tanggal BP</th>
+                                                            <th className="px-6 py-4">SSK / Kegiatan</th>
+                                                            <th className="px-6 py-4">Penerima (Semua)</th>
+                                                            <th className="px-6 py-4 text-right">SPPD</th>
+                                                            <th className="px-6 py-4 text-right">Bensin</th>
+                                                            <th className="px-6 py-4 text-right">Tol</th>
+                                                            <th className="px-6 py-4 text-right">Hotel</th>
+                                                            <th className="px-6 py-4 text-right text-indigo-600">Total (RP)</th>
+                                                            <th className="px-6 py-4 text-center">Jumlah Trx</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-slate-50">
+                                                        {displayedRekapData.map((d, index) => (
+                                                            <tr key={index} className="hover:bg-indigo-50/30 transition-all text-[11px] group">
+                                                                <td className="px-6 py-4 font-black text-indigo-600 uppercase tracking-widest">{d.no_bp}</td>
+                                                                <td className="px-6 py-4 font-black text-slate-800">{d.tanggal_bp}</td>
+                                                                <td className="px-6 py-4">
+                                                                    <div className="text-slate-800 font-black uppercase leading-tight">{d.ssk}</div>
+                                                                    <div className="text-[9px] text-slate-400 font-bold uppercase">{d.kegiatan || '-'}</div>
+                                                                </td>
+                                                                <td className="px-6 py-4">
+                                                                    <div className="flex flex-wrap gap-1">
+                                                                        {d.penerima.map((p, idx) => (
+                                                                            <span key={idx} className="px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-100 rounded text-[8px] font-black uppercase tracking-tighter">{p}</span>
+                                                                        ))}
+                                                                    </div>
+                                                                </td>
+                                                                <td className="px-6 py-4 text-right font-black text-slate-500">{formatNumber(d.sppd)}</td>
+                                                                <td className="px-6 py-4 text-right font-black text-slate-500">{formatNumber(d.bensin)}</td>
+                                                                <td className="px-6 py-4 text-right font-black text-slate-500">{formatNumber(d.tol)}</td>
+                                                                <td className="px-6 py-4 text-right font-black text-slate-500">{formatNumber(d.hotel)}</td>
+                                                                <td className="px-6 py-4 text-right font-black text-slate-950"> {formatNumber(d.total)}</td>
+                                                                <td className="px-6 py-4 text-center font-black">
+                                                                    <span className="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-full text-[9px]">{d.count} Trx</span>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                                {!displayedRekapData.length && <div className="p-32 text-center text-slate-300 font-black uppercase text-sm tracking-[0.5em] animate-pulse">Belum Ada Data Rekap BP</div>}
                                             </div>
                                         </div>
                                     </div>
@@ -883,6 +1584,7 @@
         const root = ReactDOM.createRoot(document.getElementById('root'));
         root.render(<App />);
     </script>
+<script src="lock_data_guard.js"></script>
 </body>
 
 </html>

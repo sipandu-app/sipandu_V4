@@ -1,5 +1,49 @@
 let isSidebarOpen = true;
 
+const PAGU_MODE_APP_ID = 'SIPD_PAGU_ADVANCED_v2';
+const PAGU_MODE_MESSAGE = 'sipandu-pagu-mode';
+const VALID_PAGU_MODES = ['murni', 'efisiensi', 'perubahan', 'perbandingan'];
+let sharedPaguMode = (() => {
+    try {
+        const viewMode = localStorage.getItem(`${PAGU_MODE_APP_ID}_viewMode`);
+        if (!VALID_PAGU_MODES.includes(viewMode)) return null;
+        return {
+            type: PAGU_MODE_MESSAGE,
+            appId: PAGU_MODE_APP_ID,
+            viewMode,
+            isModeLocked: localStorage.getItem(`${PAGU_MODE_APP_ID}_isModeLocked`) === 'true'
+        };
+    } catch (e) {
+        return null;
+    }
+})();
+
+window.addEventListener('message', (event) => {
+    const pageFrames = [...document.querySelectorAll('#page-content iframe')];
+    if (!pageFrames.some(frame => frame.contentWindow === event.source)) return;
+
+    const data = event.data;
+    if (data?.type === 'sipandu-pagu-mode-request' && data.appId === PAGU_MODE_APP_ID) {
+        if (sharedPaguMode) event.source.postMessage(sharedPaguMode, '*');
+        return;
+    }
+    if (data?.type !== PAGU_MODE_MESSAGE || data.appId !== PAGU_MODE_APP_ID
+        || !VALID_PAGU_MODES.includes(data.viewMode)) return;
+
+    sharedPaguMode = {
+        type: PAGU_MODE_MESSAGE,
+        appId: PAGU_MODE_APP_ID,
+        viewMode: data.viewMode,
+        isModeLocked: data.isModeLocked === true
+    };
+    try {
+        localStorage.setItem(`${PAGU_MODE_APP_ID}_viewMode`, sharedPaguMode.viewMode);
+        localStorage.setItem(`${PAGU_MODE_APP_ID}_isModeLocked`, String(sharedPaguMode.isModeLocked));
+    } catch (e) { }
+
+    pageFrames.forEach(frame => frame.contentWindow.postMessage(sharedPaguMode, '*'));
+});
+
 // Supabase client (optional). If configured via window.SUPABASE_URL and window.SUPABASE_ANON_KEY,
 // we will use Supabase (DB + Storage) so it works fully online without hosting a custom backend.
 let supa = null;
@@ -27,11 +71,11 @@ function toggleSidebar() {
     if (isSidebarOpen) {
         sidebar.classList.remove('collapsed');
         if (window.innerWidth >= 1024) mainContent.classList.add('lg:ml-72');
-        else overlay.classList.add('active');
+        else if (overlay) overlay.classList.add('active');
     } else {
         sidebar.classList.add('collapsed');
         mainContent.classList.remove('lg:ml-72');
-        overlay.classList.remove('active');
+        if (overlay) overlay.classList.remove('active');
     }
 }
 
@@ -54,15 +98,82 @@ function toggleSubmenu(id, btn) {
     chevron.classList.toggle('rotate');
 }
 
-// --- SESSION TIMEOUT (60 MENIT INAKTIF) ---
+// --- MENU TAUTAN (DUKUNGAN KLIK-KANAN "BUKA DI TAB BARU") ---
+// Peta pageId -> file modul tujuan agar klik-kanan menu membuka file aslinya.
+const PAGE_FILE_MAP = {
+    'dashboard': 'index.html#dashboard',
+    'pengumuman': './pengumuman.html',
+    'surat-masuk': './surat_masuk.html',
+    'surat-keluar': './surat_keluar.html',
+    'pegawai': './pegawai.html',
+    'kp_kgb': './KP_KGB.html',
+    'data_keluarga': './data_keluarga.html',
+    'absensi-pm': './absen_sosh.html',
+    'monitoring-resos': './monitoring_resos.html',
+    'kesehatan-pm': './pemeriksaan_kesehatan.html',
+    'pendidikan': './pendidikan.html',
+    'sosh': './sosh.html',
+    'pakaian': './pakaian.html',
+    'belanja_jasa': './belanja_jasa.html',
+    'belanja_modal': './belanja_modal.html',
+    'belanja_lain': './belanja_lain.html',
+    'jasa_instruktur': './jasa_instruktur.html',
+    'sppd': './sppd.html',
+    'bbm': './bbm.html',
+    'e-planning': './E-Planning.html',
+    'e-rko': './E-RKO.html',
+    'e-budgeting': './E-Budgeting.html',
+    'apbd': './apbd.html',
+    'pagu': './pagu.html',
+    'daftar-belanja': './Daftar_Belanja.html',
+    'sipd': './sipd.html',
+    'bend23': './bend23.html',
+    'laporan-apbd': './laporan_apbd.html',
+    'laporan-bulanan': './laporan_bulanan.html',
+    'bmd': './bmd.html',
+    'statistik-pengunjung': './statistik-pengunjung.html',
+    'form-informasi-sipandu': './form_informasi_sipandu.html',
+    'setting-akses': './setting_akses.html',
+    'restore-json': './restore_json.html',
+    'cetak-kartu': './cetak_kartu.html'
+};
+
+// Klik-kiri tetap memuat halaman di dashboard; klik-kanan / Ctrl+klik dibiarkan
+// agar browser membuka tautan di tab baru.
+function navTo(event, pageId) {
+    if (event && (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return true;
+    showPage(pageId);
+    return false;
+}
+
+// Ubah tombol menu (button[id^="menu-"]) menjadi <a href> agar mendukung klik-kanan "Buka di tab baru".
+function upgradeMenuLinks() {
+    document.querySelectorAll('button[id^="menu-"]').forEach(btn => {
+        const match = (btn.getAttribute('onclick') || '').match(/showPage\(\s*['"]([^'"]+)['"]/);
+        if (!match) return;
+        const pageId = match[1];
+        const link = document.createElement('a');
+        link.id = btn.id;
+        link.className = btn.className;
+        link.href = PAGE_FILE_MAP[pageId] || ('index.html#' + encodeURIComponent(pageId));
+        link.setAttribute('onclick', `return navTo(event, '${pageId}')`);
+        link.innerHTML = btn.innerHTML;
+        btn.replaceWith(link);
+    });
+}
+
+// --- SESSION TIMEOUT (10 MENIT INAKTIF) ---
 let sessionTimeout;
-const TIMEOUT_DURATION = 60 * 60 * 1000; // 60 Menit dalam milidetik
+const TIMEOUT_DURATION = 10 * 60 * 1000; // 10 Menit dalam milidetik
 
 function resetSessionTimeout() {
     clearTimeout(sessionTimeout);
     sessionTimeout = setTimeout(() => {
-        alert("Sesi Anda telah berakhir karena tidak ada aktivitas selama 60 menit. Silakan login kembali.");
-        location.reload(); // Logout paksa dengan reload (kembali ke halaman login)
+        alert("Sesi Anda telah berakhir karena tidak ada aktivitas selama 10 menit. Silakan login kembali.");
+        ['sipandu_userRole', 'sipandu_username', 'sipandu_userName', 'sipandu_loginTime', 'sipandu_userAccess', 'sipandu_pin', 'sipandu_currentPage']
+            .forEach(key => localStorage.removeItem(key));
+        sessionStorage.removeItem('sipanduModalShown');
+        location.reload();
     }, TIMEOUT_DURATION);
 }
 
@@ -102,7 +213,7 @@ function openInMainFrame(url) {
         const pageContent = document.getElementById('page-content');
         if (!pageContent) return;
         // clear active menu state
-        document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active-menu'));
+        document.querySelectorAll('nav button, nav a').forEach(btn => btn.classList.remove('active-menu'));
         const content = `
             <div class="w-full h-full overflow-hidden rounded-3xl border border-slate-200 shadow-sm">
                 <iframe src="${url}" class="w-full h-full border-none"></iframe>
@@ -116,7 +227,12 @@ function openInMainFrame(url) {
 function showPage(pageId) {
     resetSessionTimeout(); // Reset saat pindah halaman
     trackPageVisit(pageId); // Track page visit
-    document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active-menu'));
+    localStorage.setItem('sipandu_currentPage', pageId);
+    const pageHash = `#${encodeURIComponent(pageId)}`;
+    if (window.location.hash !== pageHash) {
+        history.replaceState(null, '', pageHash);
+    }
+    document.querySelectorAll('nav button, nav a').forEach(btn => btn.classList.remove('active-menu'));
     const activeBtn = document.getElementById('menu-' + pageId);
     if (activeBtn) activeBtn.classList.add('active-menu');
 
@@ -339,8 +455,38 @@ function showPage(pageId) {
                 <iframe src="./apbd.html" class="w-full h-full border-none"></iframe>
             </div>
         `,
+        'pagu': `
+            <div class="w-full h-full overflow-hidden rounded-3xl border border-slate-200 shadow-sm">
+                <iframe src="./pagu.html" class="w-full h-full border-none"></iframe>
+            </div>
+        `,
+        'daftar-belanja': `
+            <div class="w-full h-full overflow-hidden rounded-3xl border border-slate-200 shadow-sm">
+                <iframe src="./Daftar_Belanja.html" class="w-full h-full border-none"></iframe>
+            </div>
+        `,
+        'sipd': `
+            <div class="w-full h-full overflow-hidden rounded-3xl border border-slate-200 shadow-sm">
+                <iframe src="./sipd.html" class="w-full h-full border-none"></iframe>
+            </div>
+        `,
+        'e-planning': `
+            <div class="w-full h-full overflow-hidden rounded-3xl border border-slate-200 shadow-sm">
+                <iframe src="./E-Planning.html" class="w-full h-full border-none"></iframe>
+            </div>
+        `,
+        'e-rko': `
+            <div class="w-full h-full overflow-hidden rounded-3xl border border-slate-200 shadow-sm">
+                <iframe src="./E-RKO.html" class="w-full h-full border-none"></iframe>
+            </div>
+        `,
+        'e-budgeting': `
+            <div class="w-full h-full overflow-hidden rounded-3xl border border-slate-200 shadow-sm">
+                <iframe src="./E-Budgeting.html" class="w-full h-full border-none"></iframe>
+            </div>
+        `,
         'absensi-pm': `
-            <div class="max-w-[70%] mx-auto h-full rounded-3xl border border-slate-200 shadow-sm bg-white overflow-hidden">
+            <div class="w-full h-full overflow-hidden rounded-3xl border border-slate-200 shadow-sm bg-white">
                 <iframe src="./absen_sosh.html" class="w-full h-full border-none pointer-events-auto" allow="clipboard-read; clipboard-write"></iframe>
             </div>
         `,
@@ -565,10 +711,30 @@ function showPage(pageId) {
                 <iframe src="./form_informasi_sipandu.html" class="w-full h-full border-none"></iframe>
             </div>
         `,
+        'laporan-apbd': `
+            <div class="w-full h-full overflow-hidden rounded-3xl border border-slate-200 shadow-sm" style="min-height: 85vh;">
+                <iframe src="./laporan_apbd.html" class="w-full h-full border-none" style="min-height: 85vh;"></iframe>
+            </div>
+        `,
+        'laporan-bulanan': `
+            <div class="w-full h-full overflow-hidden rounded-3xl border border-slate-200 shadow-sm" style="min-height: 85vh;">
+                <iframe src="./laporan_bulanan.html" class="w-full h-full border-none" style="min-height: 85vh;"></iframe>
+            </div>
+        `,
     };
 
     const content = pageContents[pageId] || '<div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm"><h3 class="text-xl font-black mb-4">Halaman Tidak Ditemukan</h3><p class="text-slate-600">Konten untuk halaman ini belum tersedia.</p></div>';
-    document.getElementById('page-content').innerHTML = content;
+    const pageContent = document.getElementById('page-content');
+    pageContent.innerHTML = content;
+
+    // Hapus sisa dashboard statis yang berada di luar page-content agar galeri tidak tampil dua kali.
+    const pageShell = pageContent.parentElement;
+    [...pageShell.children].forEach(child => {
+        if (child !== pageContent && child.querySelector('.slider-item')) child.remove();
+    });
+    [...pageShell.parentElement.children].forEach(child => {
+        if (child !== pageShell && child.querySelector('.slider-item')) child.remove();
+    });
 
     if (window.innerWidth < 1024) toggleSidebar();
     if (pageId === 'mutasi-pm') initMutasiForm();
@@ -852,7 +1018,7 @@ function applyMenuPermissionsByData(userData) {
     currentUserAccess = userData ? (userData.access || []) : [];
 
     // 1. Reset SEMUA menu: Pastikan semuanya TAMPIL (tidak hidden) dan AKTIF terlebih dahulu
-    document.querySelectorAll('#sidebar nav button, #sidebar nav div, .submenu-container button').forEach(item => {
+    document.querySelectorAll('#sidebar nav button, #sidebar nav a, #sidebar nav div, .submenu-container button, .submenu-container a').forEach(item => {
         item.classList.remove('hidden', 'menu-disabled');
         item.style.pointerEvents = 'auto';
         
@@ -867,15 +1033,19 @@ function applyMenuPermissionsByData(userData) {
     });
 
     // 3. Iterasi SEMUA tombol menu yang memiliki ID 'menu-xxx'
-    const allMenuButtons = document.querySelectorAll('button[id^="menu-"]');
+    const allMenuButtons = document.querySelectorAll('[id^="menu-"]');
     allMenuButtons.forEach(btn => {
         let pageId = btn.id.replace('menu-', '');
         
         // Normalisasi ID (Menghilangkan suffix jika ada)
         if (pageId.includes('restore-json')) pageId = 'restore-json';
+        if (pageId === 'apbd-penatausahaan') pageId = 'apbd';
+        if (pageId === 'sipd-apbd') pageId = 'sipd';
+        if (pageId === 'bend23-apbd') pageId = 'bend23';
+        if (pageId === 'bmd') pageId = 'laporan-bmd';
         
-        // Pengecualian: Ganti Password, Dashboard, APBD, Form Informasi Sipandu, Statistik Pengunjung, dan Jasa Instruktur selalu aktif
-        if (pageId === 'ganti-password' || pageId === 'dashboard' || pageId === 'apbd' || pageId === 'form-informasi-sipandu' || pageId === 'statistik-pengunjung' || pageId === 'jasa_instruktur') return;
+        // Pengecualian: Ganti Password, Dashboard, APBD, SIPD, Form Informasi Sipandu, Statistik Pengunjung, Jasa Instruktur, dan Laporan selalu aktif
+        if (pageId === 'ganti-password' || pageId === 'dashboard' || pageId === 'apbd' || pageId === 'sipd' || pageId === 'form-informasi-sipandu' || pageId === 'statistik-pengunjung' || pageId === 'jasa_instruktur' || pageId.includes('laporan')) return;
 
         // Jika ID halaman TIDAK ada dalam daftar 'access' di database (tidak dicentang)
         // Atau jika user belum login (Guest)
@@ -892,33 +1062,8 @@ function applyMenuPermissionsByData(userData) {
         }
     });
 
-    // 4. KUNCI RUANG APPROVER UNTUK SEMUA ROLE (Permintaan User)
-    const approverContainer = document.getElementById('sub-approver');
-    const approverBtn = document.getElementById('btn-sub-approver');
+    // 4. Ruang Approver tidak dikunci secara paksa agar menu tetap bisa dibuka sesuai akses role.
     const cetakKartuBtn = document.getElementById('menu-cetak-kartu');
-
-    if (approverBtn) {
-        approverBtn.classList.add('menu-disabled');
-        approverBtn.style.pointerEvents = 'none';
-        
-        if (!approverBtn.querySelector('.lock-icon-db')) {
-            const lockIcon = document.createElement('i');
-            lockIcon.setAttribute('data-lucide', 'lock');
-            lockIcon.className = 'w-4 h-4 text-white/40 ml-2 lock-icon-db';
-            approverBtn.appendChild(lockIcon);
-        }
-    }
-    if (approverContainer) {
-        approverContainer.querySelectorAll('a, button').forEach(item => {
-            item.classList.add('menu-disabled');
-            item.style.pointerEvents = 'none';
-            
-            // Tampilkan ikon gembok bawaan HTML jika ada di sebelahnya
-            const parent = item.parentElement;
-            const htmlLock = parent ? parent.querySelector('.lock-icon') : null;
-            if (htmlLock) htmlLock.classList.remove('hidden');
-        });
-    }
 
     // 5. CETAK KARTU HANYA UNTUK ROLE CHECKER
     if (cetakKartuBtn) {
@@ -1309,6 +1454,7 @@ function confirmLogout() {
     localStorage.removeItem('sipandu_loginTime');
     localStorage.removeItem('sipandu_userAccess');
     localStorage.removeItem('sipandu_pin');
+    localStorage.removeItem('sipandu_currentPage');
     sessionStorage.removeItem('sipanduModalShown');
 
     // Langsung arahkan ke index.html untuk reset total
@@ -1323,6 +1469,7 @@ function handleLogoutSessionExpired() {
     localStorage.removeItem('sipandu_loginTime');
     localStorage.removeItem('sipandu_userAccess');
     localStorage.removeItem('sipandu_pin');
+    localStorage.removeItem('sipandu_currentPage');
     sessionStorage.removeItem('sipanduModalShown');
 
     // Langsung arahkan ke index.html untuk reset total
@@ -1351,6 +1498,7 @@ function showForgotPassword() {
 
 // Panggil showPage saat halaman dimuat pertama kali
 document.addEventListener('DOMContentLoaded', () => {
+    upgradeMenuLinks();
     initIcons();
 
     // Cek sesi login yang ada
@@ -1378,7 +1526,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         updateProfileUI(savedName, savedRole);
         applyMenuPermissionsByData({ role: savedRole, access: currentUserAccess });
-        showPage('dashboard');
+        showPage(decodeURIComponent(window.location.hash.slice(1)) || localStorage.getItem('sipandu_currentPage') || 'dashboard');
         
         // Show SIPANDU info modal on auto-login
         showSipanduInfoModal();
@@ -1859,11 +2007,14 @@ document.addEventListener('DOMContentLoaded', () => {
             localStorage.removeItem('sipandu_loginTime');
             localStorage.removeItem('sipandu_userAccess');
             localStorage.removeItem('sipandu_pin');
+            localStorage.removeItem('sipandu_currentPage');
         }
     }
 
-    // Tampilkan Dashboard secara otomatis saat load awal
-    showPage('dashboard');
+    restoreAdminLinksState();
+
+    // Pulihkan halaman terakhir saat load awal
+    showPage(decodeURIComponent(window.location.hash.slice(1)) || localStorage.getItem('sipandu_currentPage') || 'dashboard');
 
     // Siapkan element modal kustom "Gagah"
     createCoolElements();
@@ -1933,6 +2084,7 @@ function handleAdminClick() {
         const adminLinks = document.getElementById('admin-links');
         if (adminLinks) {
             adminLinks.classList.toggle('hidden');
+            localStorage.setItem('sipandu_adminLinksOpen', String(!adminLinks.classList.contains('hidden')));
             if (!adminLinks.classList.contains('hidden')) {
                 showToastGagah("Akses Diterima - Menu Admin Terbuka", "unlock", "text-sky-400");
             } else {
@@ -1941,6 +2093,13 @@ function handleAdminClick() {
         }
     } else if (password !== null) {
         showToastGagah("Password Salah!", "alert-circle", "text-rose-500");
+    }
+}
+
+function restoreAdminLinksState() {
+    const adminLinks = document.getElementById('admin-links');
+    if (adminLinks && localStorage.getItem('sipandu_adminLinksOpen') === 'true') {
+        adminLinks.classList.remove('hidden');
     }
 }
 

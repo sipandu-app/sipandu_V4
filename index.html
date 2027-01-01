@@ -447,8 +447,10 @@
                         <p class="text-[9px] text-sky-100 mt-1 uppercase font-bold tracking-wider"></p>
                     </div>
                 </div>
-                <button onclick="toggleSidebar()" class="lg:hidden p-2 hover:bg-white/20 rounded-lg text-white">
-                    <i data-lucide="x" class="w-5 h-5"></i>
+                <button onclick="toggleSidebar()"
+                    class="p-2 hover:bg-white/20 rounded-lg text-white transition-colors"
+                    title="Tampilkan / Sembunyikan Menu Sidebar" aria-label="Tampilkan / Sembunyikan Menu Sidebar">
+                    <i data-lucide="panel-left-close" class="w-5 h-5"></i>
                 </button>
             </div>
 
@@ -584,14 +586,6 @@
                     </button>
                     <div id="sub-belanja" class="submenu-container pl-11 space-y-0">
                         <div class="flex items-center justify-between py-1 pr-4">
-                            <button onclick="showPage('bend23')" id="menu-bend23"
-                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                                <i data-lucide="list-checks" class="w-4 h-4"></i>
-                                <span class="font-bold text-xs">Daftar belanja (Bend 23)</span>
-                            </button>
-                            <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
-                        </div>
-                        <div class="flex items-center justify-between py-1 pr-4">
                             <button onclick="showPage('sosh')" id="menu-sosh"
                                 class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
                                 <i data-lucide="package" class="w-4 h-4"></i>
@@ -604,6 +598,15 @@
                                 class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
                                 <i data-lucide="shirt" class="w-4 h-4"></i>
                                 <span class="font-bold text-xs">Belanja Pakaian</span>
+                            </button>
+                            <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
+                        </div>
+
+                        <div class="flex items-center justify-between py-1 pr-4">
+                            <button onclick="showPage('belanja_jasa')" id="menu-belanja_jasa"
+                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                                <i data-lucide="wrench" class="w-4 h-4"></i>
+                                <span class="font-bold text-xs">Belanja Jasa</span>
                             </button>
                             <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
                         </div>
@@ -623,16 +626,6 @@
                             </button>
                             <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
                         </div>
-                        <div class="flex items-center justify-between py-1 pr-4">
-                            <button onclick="showPage('belanja_jasa')" id="menu-belanja_jasa"
-                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                                <i data-lucide="wrench" class="w-4 h-4"></i>
-                                <span class="font-bold text-xs">Belanja Jasa Pemeliharaan</span>
-                            </button>
-                            <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
-                        </div>
-
-
                         <div class="flex items-center justify-between py-1 pr-4">
                             <button onclick="showPage('jasa_instruktur')" id="menu-jasa_instruktur"
                                 class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
@@ -674,6 +667,90 @@
                     </div>
                 </div>
 
+                <!-- Perencanaan dan Anggaran -->
+                <div class="space-y-0.5">
+                    <button onclick="toggleSubmenu('sub-perencanaan', this)" id="btn-sub-perencanaan"
+                        class="flex items-center justify-between w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                        <div class="flex items-center space-x-3">
+                            <i data-lucide="calculator" class="w-5 h-5"></i>
+                            <span class="font-bold text-sm">Perencanaan dan Anggaran</span>
+                        </div>
+                        <i data-lucide="chevron-down" class="w-4 h-4 chevron-icon"></i>
+                    </button>
+                    <div id="sub-perencanaan" class="submenu-container pl-11 space-y-0">
+                        <div class="flex items-center justify-between py-1 pr-4">
+                            <button onclick="showPage('pagu')" id="menu-pagu"
+                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                                <i data-lucide="banknote" class="w-4 h-4"></i>
+                                <span class="font-bold text-xs">Pagu Anggaran</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between py-1 pr-4">
+                            <button onclick="showPage('e-planning')" id="menu-e-planning"
+                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                                <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                                <span class="font-bold text-xs">E-Planning</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between py-1 pr-4">
+                            <button onclick="showPage('e-rko')" id="menu-e-rko"
+                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                                <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                                <span class="font-bold text-xs">E-RKO</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between py-1 pr-4">
+                            <button onclick="showPage('e-budgeting')" id="menu-e-budgeting"
+                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                                <i data-lucide="coins" class="w-4 h-4"></i>
+                                <span class="font-bold text-xs">E-Budgeting</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- APBD -->
+                <div class="space-y-0.5">
+                    <button onclick="toggleSubmenu('sub-apbd', this)" id="btn-sub-apbd"
+                        class="flex items-center justify-between w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                        <div class="flex items-center space-x-3">
+                            <i data-lucide="wallet" class="w-5 h-5"></i>
+                            <span class="font-bold text-sm">APBD</span>
+                        </div>
+                        <i data-lucide="chevron-down" class="w-4 h-4 chevron-icon"></i>
+                    </button>
+                    <div id="sub-apbd" class="submenu-container pl-11 space-y-0">
+                        <div class="flex items-center justify-between py-1 pr-4">
+                            <button onclick="showPage('apbd')" id="menu-apbd-penatausahaan"
+                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                                <span class="font-bold text-xs">E-Penatausahaan</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between py-1 pr-4">
+                            <button onclick="showPage('sipd')" id="menu-sipd-apbd"
+                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                                <i data-lucide="database" class="w-4 h-4"></i>
+                                <span class="font-bold text-xs">SIPD</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between py-1 pr-4">
+                            <button onclick="showPage('bend23')" id="menu-bend23-apbd"
+                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                                <i data-lucide="list-checks" class="w-4 h-4"></i>
+                                <span class="font-bold text-xs">Bend 23</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between py-1 pr-4">
+                            <button onclick="showPage('daftar-belanja')" id="menu-daftar-belanja"
+                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                                <i data-lucide="scroll-text" class="w-4 h-4"></i>
+                                <span class="font-bold text-xs">Daftar Belanja</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Data Laporan -->
                 <div class="space-y-0.5">
                     <button onclick="toggleSubmenu('sub-laporan', this)" id="btn-sub-laporan"
@@ -686,44 +763,71 @@
                     </button>
                     <div id="sub-laporan" class="submenu-container pl-11 space-y-0">
                         <div class="flex items-center justify-between py-1 pr-4">
-                            <a href=" https://gemini.google.com/share/3e772cf27fff" target="_blank"
-                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                                <i data-lucide="file-text" class="w-4 h-4"></i>
-                                <span class="font-bold text-xs">Laporan Unit Kerja</span>
-                            </a>
+                            <button onclick="toggleSubmenu('sub-laporan-dokumen', this)" id="btn-sub-laporan-dokumen"
+                                class="flex items-center justify-between w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                                <div class="flex items-center space-x-3">
+                                    <i data-lucide="folder-open" class="w-4 h-4"></i>
+                                    <span class="font-bold text-xs">Dokumen</span>
+                                </div>
+                                <i data-lucide="chevron-down" class="w-4 h-4 chevron-icon"></i>
+                            </button>
                             <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
                         </div>
-                        <div class="flex items-center justify-between py-1 pr-4">
-                            <a href="https://gemini.google.com/share/c0820067018f" target="_blank"
-                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                                <i data-lucide="clipboard-list" class="w-4 h-4"></i>
-                                <span class="font-bold text-xs">Laporan Kedinasan</span>
-                            </a>
-                            <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
+                        <div id="sub-laporan-dokumen" class="submenu-container pl-11 space-y-0">
+                            <div class="flex items-center justify-between py-1 pr-4">
+                                <a href=" https://gemini.google.com/share/3e772cf27fff" target="_blank"
+                                    class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                                    <span class="font-bold text-xs">Laporan Unit Kerja</span>
+                                </a>
+                                <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
+                            </div>
+                            <div class="flex items-center justify-between py-1 pr-4">
+                                <a href="https://gemini.google.com/share/c0820067018f" target="_blank"
+                                    class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                                    <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                                    <span class="font-bold text-xs">Laporan Kedinasan</span>
+                                </a>
+                                <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
+                            </div>
+                            <div class="flex items-center justify-between py-1 pr-4">
+                                <a href="https://gemini.google.com/share/1737142bcee1" target="_blank"
+                                    class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                                    <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+                                    <span class="font-bold text-xs">Laporan IKM</span>
+                                </a>
+                                <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
+                            </div>
+                            <div class="flex items-center justify-between py-1 pr-4">
+                                <a href="https://gemini.google.com/share/2ccb5c59c469" target="_blank"
+                                    class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                                    <i data-lucide="check-square" class="w-4 h-4"></i>
+                                    <span class="font-bold text-xs">Laporan SPM</span>
+                                </a>
+                                <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
+                            </div>
+                            <div class="flex items-center justify-between py-1 pr-4">
+                                <a href="https://gemini.google.com/share/814ba7808ddb" target="_blank"
+                                    class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                                    <i data-lucide="laptop" class="w-4 h-4"></i>
+                                    <span class="font-bold text-xs">Laporan E-PEKPP</span>
+                                </a>
+                                <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
+                            </div>
                         </div>
                         <div class="flex items-center justify-between py-1 pr-4">
-                            <a href="https://gemini.google.com/share/1737142bcee1" target="_blank"
-                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                                <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
-                                <span class="font-bold text-xs">Laporan IKM</span>
-                            </a>
-                            <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
+                            <button onclick="showPage('laporan-apbd')" id="menu-laporan-apbd"
+                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left text-white">
+                                <i data-lucide="calculator" class="w-4 h-4 text-emerald-400"></i>
+                                <span class="font-bold text-xs">Laporan APBD</span>
+                            </button>
                         </div>
                         <div class="flex items-center justify-between py-1 pr-4">
-                            <a href="https://gemini.google.com/share/2ccb5c59c469" target="_blank"
-                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                                <i data-lucide="check-square" class="w-4 h-4"></i>
-                                <span class="font-bold text-xs">Laporan SPM</span>
-                            </a>
-                            <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
-                        </div>
-                        <div class="flex items-center justify-between py-1 pr-4">
-                            <a href="https://gemini.google.com/share/814ba7808ddb" target="_blank"
-                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                                <i data-lucide="laptop" class="w-4 h-4"></i>
-                                <span class="font-bold text-xs">Laporan E-PEKPP</span>
-                            </a>
-                            <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
+                            <button onclick="showPage('laporan-bulanan')" id="menu-laporan-bulanan"
+                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left text-white">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-blue-400"></i>
+                                <span class="font-bold text-xs">Laporan Bulanan DB</span>
+                            </button>
                         </div>
                         <div class="flex items-center justify-between py-1 pr-4">
                             <button onclick="showPage('bmd')" id="menu-bmd"
@@ -748,87 +852,18 @@
                     </button>
                     <div id="sub-approver" class="submenu-container pl-11 space-y-0">
                         <div class="flex items-center justify-between py-1 pr-4">
-                            <a href="https://gemini.google.com/share/bf5b635e88ed" target="_blank"
-                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                                <i data-lucide="search" class="w-4 h-4"></i>
-                                <span class="font-bold text-xs">Monitoring Voucer BBM</span>
-                            </a>
-                            <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
-                        </div>
-                        <div class="flex items-center justify-between py-1 pr-4">
-                            <a href="https://gemini.google.com/share/027bdab157cd" target="_blank"
-                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                                <i data-lucide="stethoscope" class="w-4 h-4"></i>
-                                <span class="font-bold text-xs">Monitoring Transport & Kesehatan</span>
-                            </a>
-                            <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
-                        </div>
-                        <div class="flex items-center justify-between py-1 pr-4">
-                            <a href="https://gemini.google.com/share/f45a2769eadb" target="_blank"
-                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                                <i data-lucide="map-pin" class="w-4 h-4"></i>
-                                <span class="font-bold text-xs">Monitoring SPPD</span>
-                            </a>
-                            <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
-                        </div>
-                        <div class="flex items-center justify-between py-1 pr-4">
-                            <a href="https://gemini.google.com/share/027bdab157cd" target="_blank"
-                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                                <i data-lucide="check-circle" class="w-4 h-4"></i>
-                                <span class="font-bold text-xs">Persetujuan Belanja</span>
-                            </a>
-                            <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
-                        </div>
-                        <div class="flex items-center justify-between py-1 pr-4">
-                            <a href="https://gemini.google.com/share/027bdab157cd" target="_blank"
-                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                                <i data-lucide="file-check" class="w-4 h-4"></i>
-                                <span class="font-bold text-xs">Persetujuan Laporan</span>
-                            </a>
-                            <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
-                        </div>
-                    </div>
-                </div>
-                <!-- Sistem & Database -->
-                <div class="space-y-0.5">
-                    <button onclick="toggleSubmenu('sub-database', this)" id="btn-sub-database"
-                        class="flex items-center justify-between w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                        <div class="flex items-center space-x-3">
-                            <i data-lucide="database" class="w-5 h-5"></i>
-                            <span class="font-bold text-sm">Sistem & Database</span>
-                        </div>
-                        <i data-lucide="chevron-down" class="w-4 h-4 chevron-icon"></i>
-                    </button>
-                    <div id="sub-database" class="submenu-container pl-11 space-y-0">
-                        <div class="flex items-center justify-between py-1 pr-4">
-                            <button onclick="showPage('setting-akses')" id="menu-setting-akses"
-                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                                <i data-lucide="shield-check" class="w-4 h-4"></i>
-                                <span class="font-bold text-xs">Setting Akses</span>
+                            <button onclick="showPage('laporan-bulanan')" id="menu-laporan-kegiatan-approver"
+                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left text-white">
+                                <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                                <span class="font-bold text-xs">Laporan Kegiatan</span>
                             </button>
                             <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
                         </div>
                         <div class="flex items-center justify-between py-1 pr-4">
-                            <button onclick="showPage('form-informasi-sipandu')" id="menu-form-informasi-sipandu"
-                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                                <i data-lucide="info" class="w-4 h-4"></i>
-                                <span class="font-bold text-xs">Pengaturan Informasi SIPANDU</span>
-                            </button>
-                            <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
-                        </div>
-                        <div class="flex items-center justify-between py-1 pr-4">
-                            <button onclick="showPage('restore-json')" id="menu-restore-json-main"
-                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                                <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-                                <span class="font-bold text-xs">Restore Data</span>
-                            </button>
-                            <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
-                        </div>
-                        <div class="flex items-center justify-between py-1 pr-4">
-                            <button onclick="showPage('cetak-kartu')" id="menu-cetak-kartu"
-                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
-                                <i data-lucide="contact-2" class="w-4 h-4"></i>
-                                <span class="font-bold text-xs">Cetak Kartu Akun</span>
+                            <button onclick="showPage('laporan-apbd')" id="menu-laporan-apbd-approver"
+                                class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left text-white">
+                                <i data-lucide="file-text" class="w-4 h-4"></i>
+                                <span class="font-bold text-xs">Laporan APBD</span>
                             </button>
                             <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
                         </div>
@@ -843,7 +878,7 @@
                     <div id="profile-initials"
                         class="w-8 h-8 rounded-full bg-white flex items-center justify-center font-black text-sky-500 text-[10px]">
                         AD</div>
-                    <div class="flex-1 overflow-hidden text-[10px]">
+                    <div class="flex-1 overflow-hidden text-xs">
                         <p id="profile-name" class="font-black truncate uppercase">Admin </p>
                         <p id="profile-role" class="text-sky-100 font-bold uppercase opacity-70">PPS RAHARJO SRAGEN</p>
                     </div>
@@ -852,20 +887,57 @@
                 <div id="admin-links" class="hidden mt-3 pt-3 border-t border-sky-400/30 space-y-1">
                     <p class="text-[9px] font-black text-sky-200 uppercase tracking-widest mb-2">Menu Khusus Admin</p>
                     <button onclick="showPage('statistik-pengunjung')" id="menu-statistik-pengunjung"
-                        class="flex items-center space-x-2 w-full p-2 rounded-lg hover:bg-white/10 transition-colors text-[10px] font-bold text-white text-left">
-                        <i data-lucide="bar-chart-3" class="w-3 h-3"></i>
+                        class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left font-bold text-sm text-white">
+                        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
                         <span>Statistik Pengunjung</span>
                     </button>
+                    <button onclick="showPage('form-informasi-sipandu')" id="menu-form-informasi-sipandu"
+                        class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left font-bold text-sm text-white">
+                        <i data-lucide="info" class="w-5 h-5"></i>
+                        <span>Pengaturan Informasi SIPANDU</span>
+                    </button>
                     <a href="https://gemini.google.com/share/7945ab24d3ac" target="_blank"
-                        class="flex items-center space-x-2 p-2 rounded-lg hover:bg-white/10 transition-colors text-[10px] font-bold text-white">
-                        <i data-lucide="user-check" class="w-3 h-3"></i>
+                        class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left font-bold text-sm text-white">
+                        <i data-lucide="user-check" class="w-5 h-5"></i>
                         <span>Data Personal</span>
                     </a>
-                    <button onclick="showPage('apbd')" id="menu-apbd"
-                        class="flex items-center space-x-2 w-full p-2 rounded-lg hover:bg-white/10 transition-colors text-[10px] font-bold text-white text-left">
-                        <i data-lucide="wallet" class="w-3 h-3"></i>
-                        <span>Monitoring APBD</span>
-                    </button>
+                    <!-- Sistem & Database -->
+                    <div class="space-y-0.5">
+                        <button onclick="toggleSubmenu('sub-database', this)" id="btn-sub-database"
+                            class="flex items-center justify-between w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left">
+                            <div class="flex items-center space-x-3">
+                                <i data-lucide="database" class="w-4 h-4"></i>
+                                <span class="font-bold text-sm">Sistem & Database</span>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-4 h-4 chevron-icon"></i>
+                        </button>
+                        <div id="sub-database" class="submenu-container pl-4 space-y-0">
+                            <div class="flex items-center justify-between py-1">
+                                <button onclick="showPage('setting-akses')" id="menu-setting-akses"
+                                    class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left font-bold text-xs text-white">
+                                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                                    <span>Setting Akses</span>
+                                </button>
+                                <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
+                            </div>
+                            <div class="flex items-center justify-between py-1">
+                                <button onclick="showPage('restore-json')" id="menu-restore-json-main"
+                                    class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left font-bold text-xs text-white">
+                                    <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                                    <span>Restore Data</span>
+                                </button>
+                                <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
+                            </div>
+                            <div class="flex items-center justify-between py-1">
+                                <button onclick="showPage('cetak-kartu')" id="menu-cetak-kartu"
+                                    class="flex items-center space-x-3 w-full px-4 py-2 rounded-xl hover:bg-white/10 transition-all text-left font-bold text-xs text-white">
+                                    <i data-lucide="contact-2" class="w-4 h-4"></i>
+                                    <span>Cetak Kartu Akun</span>
+                                </button>
+                                <i data-lucide="lock" class="w-4 h-4 text-sky-200 hidden lock-icon"></i>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <button id="logout-button"
                     class="flex items-center space-x-3 w-full px-4 py-2 mt-4 rounded-xl bg-sky-700 hover:bg-sky-800 transition-all text-left">
@@ -914,7 +986,8 @@
                 class="h-14 bg-sky-600 border border-sky-500 px-6 flex justify-between items-center rounded-xl sticky top-0 z-20 shadow-lg shadow-sky-900/20">
                 <div class="flex items-center space-x-4">
                     <button onclick="toggleSidebar()"
-                        class="p-2.5 bg-sky-700/50 hover:bg-sky-800/50 rounded-xl text-white border border-sky-400/30 lg:hidden">
+                        class="p-2.5 bg-sky-700/50 hover:bg-sky-800/50 rounded-xl text-white border border-sky-400/30 transition-all flex items-center justify-center"
+                        title="Tampilkan / Sembunyikan Menu Sidebar">
                         <i data-lucide="menu" class="w-5 h-5"></i>
                     </button>
                     <div id="running-text-container"
@@ -991,25 +1064,19 @@
                                             (Portal Internal PPS Raharjo Sragen - RPS Mojomulyo - RPS Pamardi Siwi - RPS
                                             Gondang)
                                         </p>
-                                        <div class="animate-wave"></div>
                                     </div>
                                 </div>
                             </div>
-                            <div class="flex space-x-3">
                                 <div
                                     class="px-3 py-1 bg-white/20 backdrop-blur-md border border-white/20 rounded-lg text-[9px] font-bold uppercase tracking-widest">
-                                    Status: Aktif</div>
                             </div>
                         </div>
                     </div>
-
                     <!-- Gallery Slider (Replacing Stats Grid) -->
                     <div class="space-y-2">
-                        <div class="flex items-center justify-between">
                             <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                                 <h4 class="text-sm font-black text-slate-800 uppercase tracking-widest">Galeri PPS
                                     Raharjo Sragen</h4>
-                                <div class="flex items-center gap-3 sm:border-l sm:border-slate-200 sm:pl-4">
                                     <a href="https://www.instagram.com/ppsraharjosragen/" target="_blank"
                                         class="flex items-center justify-center w-6 h-6 bg-pink-50 text-pink-600 rounded-lg hover:bg-pink-100 hover:scale-110 transition-all shadow-sm"
                                         title="Instagram">
@@ -1134,27 +1201,6 @@
                         </div>
                     </div>
 
-                    <!-- Info Cards -->
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <div
-                            class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all space-y-2">
-                            <div class="flex items-center space-x-3 mb-2">
-                                <i data-lucide="mouse-pointer-click" class="w-5 h-5 text-sky-500"></i>
-                                <h4 class="font-black text-sm uppercase tracking-wider">Navigasi Dropdown</h4>
-                            </div>
-                            <p class="text-sm text-slate-500 leading-relaxed">Klik pada nama kelompok kerja di sidebar
-                                untuk membuka sub-menu dan mengakses data spesifik yang Anda butuhkan.</p>
-                        </div>
-                        <div
-                            class="bg-sky-50 p-5 rounded-3xl border border-sky-100 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all space-y-2">
-                            <div class="flex items-center space-x-3 mb-2">
-                                <i data-lucide="info" class="w-5 h-5 text-sky-600"></i>
-                                <h4 class="font-black text-sm uppercase tracking-wider text-sky-800">Satu Pintu</h4>
-                            </div>
-                            <p class="text-sm text-sky-700/70 leading-relaxed">Seluruh laporan dan data transaksi
-                                belanja kini terintegrasi dalam satu sistem untuk memudahkan monitoring pimpinan.</p>
-                        </div>
-                    </div>
                 </div> <!-- End of Page Content Container -->
 
                 <footer class="px-8 py-2 bg-transparent shrink-0">
